@@ -83,6 +83,86 @@ initialized core into `webComponentsRenderer`. The design language is exposed
 through `@meridian-ux/schemas` and `@meridian-ux/proto-ts`, linked from
 the same monorepo during development and pinned together in npm artifacts.
 
+## Custom elements
+
+Every panel kind is a registered custom element, so a panel can be placed in
+markup, sent by a server, and themed by its position in the tree.
+`renderPanel`, `renderView` and `webComponentsRenderer().mount()` keep working;
+`mount()` is a thin wrapper that places and drives the element for the
+descriptor's kind.
+
+```ts
+import { registerMeridianElements } from "@meridian-ux/web";
+import { registerThemeElement } from "@meridian-ux/web/theme";
+
+registerMeridianElements();
+registerThemeElement();
+document.querySelector("m-host").host = { wasm, invoker };
+```
+
+```html
+<m-theme mode="light" theme='{"light":{"accent":"#0a58ca"}}'>
+  <m-host>
+    <m-table-panel descriptor="…base64 PanelDescriptor…"></m-table-panel>
+    <m-view view="…base64 ViewDescriptor…"></m-view>
+  </m-host>
+</m-theme>
+```
+
+- **Tags.** `m-` + the `PanelDescriptor.body` case in kebab case + `-panel`:
+  `m-table-panel`, `m-detail-header-panel`, `m-llm-prompt-panel`, and so on
+  (`PANEL_TAGS` is the full map). `<m-panel>` accepts any body. `<m-view>`
+  renders a `ViewDescriptor`. A kind-specific element shows an error for a
+  descriptor of another kind.
+- **Descriptor.** The `descriptor` property takes a canonical message. The
+  `descriptor` attribute takes the base64 protobuf binary
+  (`encodeAttribute(toBinary(PanelDescriptorSchema, d))`). The property wins.
+- **Host seams.** `wasm`, `invoker`, `admission` and every other render option
+  are properties: the element's own `host` (and `invoker` shorthand), then the
+  nearest enclosing `<m-host>`. Until a descriptor, a core and an invoker are
+  all present the element leaves its children untouched, and it renders when
+  they arrive. `element.rendered` settles after the latest render; `state` is
+  `pending`, `ready` or `error`.
+- **Lifecycle.** An element releases live resources (a terminal socket, a
+  stream subscription) when it is disconnected and renders again when it is
+  reconnected. `managed` hands that to an owner; `mount()` and views set it.
+- **Layouts.** `<m-layout-stack>`, `<m-layout-two-column>` and
+  `<m-layout-tabbed>` own a shadow root that holds only styles and slots
+  (`LAYOUT_TEMPLATES`). `renderView` puts a view's sections in them as light
+  DOM, so page CSS and `meridian.css` still style the content.
+- **Theme.** `<m-theme>` sets the `--mer-*` custom properties on itself with
+  `display: contents`; descendants inherit them, including content slotted into
+  a layout. `applyTheme` still works.
+- **Display.** Panel and view elements are `display: block` through
+  `ELEMENTS_CSS`, adopted automatically where the elements connect.
+
+### Server rendering
+
+`@meridian-ux/web/server` runs the same render functions against a DOM the
+server installs as globals (jsdom, happy-dom, linkedom) and returns markup.
+
+```ts
+import { ELEMENTS_CSS, renderViewToString } from "@meridian-ux/web/server";
+import { themeElementMarkup } from "@meridian-ux/web/theme";
+
+const body = themeElementMarkup(theme, "light",
+  await renderViewToString(view, { wasm, invoker, resolveHref }));
+const page = `<!doctype html><style>${ELEMENTS_CSS}</style>${body}`;
+```
+
+The page is usable with script disabled: populate calls run through the
+server's invoker so rows and record fields are in the markup, links are real
+anchors, layouts arrive as declarative shadow DOM, and the theme is an inline
+style. Buttons need script in every shape, so they are emitted `disabled`
+rather than left to do nothing. A terminal or stream emits its placeholder, and
+a tabbed view emits every tab's section in order.
+
+When script loads and a host is attached, each element renders again from its
+`descriptor` or `view` attribute; server-rendered nodes are replaced, not
+reused, so populate calls run a second time in the browser.
+`tools/check_noscript_page.mjs` checks a rendered page in Chromium with
+scripting off.
+
 ## Composed views
 
 ### Authored invocation controls

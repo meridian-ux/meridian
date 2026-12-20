@@ -49,6 +49,15 @@ in [ROADMAP.md](ROADMAP.md).
 
 ### Contract and verification notes
 
+- Web components: every `PanelDescriptor.body` kind is a registered custom
+  element (`m-table-panel`, `m-form-panel`, …, plus the generic `m-panel`),
+  with `m-view`, slot-only layout elements, `m-host` and `m-theme`. Descriptors
+  pass as a property or a base64 protobuf attribute. `@meridian-ux/web/server`
+  renders panels and views to markup with declarative shadow DOM layouts that
+  is usable with script disabled. `mount()` is now a wrapper over the elements:
+  the rendered panel sits one element below the container, which keeps
+  `data-panel` and `data-panel-shape`. `renderView` uses layout and panel
+  elements where it used anonymous `div`s; class names are unchanged.
 - Native and browser-WASM text/masked form validation use the same
   [Rust Unicode regex contract](schemas/FORM_PATTERNS.md). Lookaround and
   backreferences require pattern migration, not a JavaScript fallback.
