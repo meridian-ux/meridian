@@ -122,8 +122,11 @@ undeclared region, are ignored.
 surface and its visible heading on text surfaces. Browser renderers map
 NAVIGATION to `nav`, SUPPORTING to `aside`, and any other labeled region to a
 named `section`; an unlabeled MAIN, SUMMARY, or unspecified region is a plain
-group. The view's host page owns the single `main` landmark, so MAIN does not
-become one.
+group. A `nav` or `aside` is always a landmark, so it is always named: an
+unlabeled NAVIGATION or SUPPORTING region takes its `id` as the accessible name
+(`gridRegionAccessibleName`). Authors should still set `label` on these
+regions, since an id is rarely good spoken copy. The view's host page owns the
+single `main` landmark, so MAIN does not become one.
 
 **Nesting.** A slot in a region may hold a `sub_view` with any layout, including
 another grid. The existing depth and node budgets apply unchanged. Regions do

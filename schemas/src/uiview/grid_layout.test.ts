@@ -1,7 +1,7 @@
 import { fromJson, type JsonObject } from "@bufbuild/protobuf";
 import { expect, it } from "vitest";
 import { RegionRole, ViewDescriptorSchema } from "@meridian-ux/proto-ts/proto/interaction_pb.js";
-import { gridRegionRoleToken, resolveGridLayout } from "./grid_layout.js";
+import { gridRegionAccessibleName, gridRegionRoleToken, resolveGridLayout } from "./grid_layout.js";
 
 function resolve(grid: JsonObject, placements: Array<JsonObject | undefined>) {
   const view = fromJson(ViewDescriptorSchema, { layout: { grid },
@@ -60,4 +60,16 @@ it("clamps track counts and tile spans to what stays legible", () => {
 it("names known roles and leaves unknown ones unstyled", () => {
   expect([RegionRole.MAIN, RegionRole.NAVIGATION, RegionRole.SUPPORTING, RegionRole.SUMMARY, RegionRole.UNSPECIFIED, 42 as RegionRole]
     .map(gridRegionRoleToken)).toEqual(["main", "navigation", "supporting", "summary", "", ""]);
+});
+
+it("names landmark regions by label, then by id", () => {
+  const name = (id: string, label: string, role: RegionRole) => gridRegionAccessibleName({ id, label, role });
+  expect(name("nav", "Sections", RegionRole.NAVIGATION)).toBe("Sections");
+  expect(name("nav", "", RegionRole.NAVIGATION)).toBe("nav");
+  expect(name("rail", "", RegionRole.SUPPORTING)).toBe("rail");
+  // Not a landmark without a label: an unnamed group.
+  expect(name("main", "", RegionRole.MAIN)).toBeUndefined();
+  expect(name("summary", "", RegionRole.SUMMARY)).toBeUndefined();
+  expect(name("other", "", RegionRole.UNSPECIFIED)).toBeUndefined();
+  expect(name("main", "Main", RegionRole.MAIN)).toBe("Main");
 });

@@ -97,3 +97,16 @@ export function gridRegionRoleToken(role: RegionRole): "main" | "navigation" | "
     default: return "";
   }
 }
+
+/**
+ * Accessible name for a region's group element. A NAVIGATION or SUPPORTING
+ * region is always a landmark (`<nav>`, `<aside>`), so it is always named: its
+ * label, or its id when the label is empty, so two such regions never read as
+ * identical landmarks. Other regions are named only by their label; without
+ * one they are an unnamed group, not a landmark.
+ */
+export function gridRegionAccessibleName(region: Pick<Region, "id" | "label" | "role">): string | undefined {
+  if (region.label) return region.label;
+  const role = gridRegionRoleToken(region.role);
+  return role === "navigation" || role === "supporting" ? region.id || undefined : undefined;
+}

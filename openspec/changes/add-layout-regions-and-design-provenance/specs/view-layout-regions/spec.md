@@ -16,6 +16,12 @@
 - **THEN** the slot SHALL be drawn in the first region whose role is MAIN, or in the first declared region when none is MAIN
 - **AND** the slot SHALL NOT be dropped
 
+#### Scenario: A navigation or supporting region has no label
+
+- **WHEN** a region with role NAVIGATION or SUPPORTING has an empty `label`
+- **THEN** a browser renderer SHALL still give its `nav` or `aside` landmark an accessible name, the region's `id`
+- **AND** two such regions in one view SHALL NOT be unnamed, identical landmarks
+
 #### Scenario: A grid declares no regions
 
 - **WHEN** a `grid` layout has no regions

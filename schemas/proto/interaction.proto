@@ -746,8 +746,9 @@ message Region {
   string id = 1 [(google.api.field_behavior) = REQUIRED];
   // Resolved copy naming the region: its accessible name on every surface,
   // and its visible heading on text surfaces (terminal, static transcript).
-  // Empty ⇒ the id stands in on text surfaces and the region is an unnamed
-  // group elsewhere.
+  // Empty ⇒ the id stands in on text surfaces and as the accessible name of a
+  // NAVIGATION or SUPPORTING region (always a landmark); any other region is
+  // an unnamed group. Set it on NAVIGATION and SUPPORTING regions.
   string label = 2 [(google.api.field_behavior) = OPTIONAL];
   // What the region is for. Renderers map it to a platform landmark.
   RegionRole role = 3 [(google.api.field_behavior) = OPTIONAL];

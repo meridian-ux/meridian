@@ -14,6 +14,7 @@ import type {
 } from "@meridian-ux/proto-ts/proto/view_pb.js";
 import {
   createAdmissionGate,
+  gridRegionAccessibleName,
   gridRegionRoleToken,
   normalizeViewActions,
   resolveGridLayout,
@@ -256,11 +257,13 @@ async function renderViewTree(opts: RenderViewOptions, budget: { used: number },
     for (const { region, span, columns, slots: members } of grid.regions) {
       const role = gridRegionRoleToken(region.role);
       // A named <section> is a region landmark; an unnamed group stays a <div>.
+      // <nav> and <aside> are always named, by the id when there is no label.
       const group = document.createElement(role === "navigation" ? "nav" : role === "supporting" ? "aside" : region.label ? "section" : "div");
       group.className = "meridian-uiview-region";
       group.dataset.region = region.id;
       if (role) group.dataset.regionRole = role;
-      if (region.label) group.setAttribute("aria-label", region.label);
+      const name = gridRegionAccessibleName(region);
+      if (name) group.setAttribute("aria-label", name);
       sizeClasses(group, "--mer-region-span", span);
       const body = document.createElement("div");
       body.className = "meridian-uiview-region-body";

@@ -17,7 +17,7 @@ import type {
   ViewDescriptor,
 } from "@meridian-ux/proto-ts/proto/view_pb.js";
 import type { Affordance } from "@meridian-ux/proto-ts/proto/affordance_pb.js";
-import { gridRegionRoleToken, normalizeViewActions, resolveGridLayout,
+import { gridRegionAccessibleName, gridRegionRoleToken, normalizeViewActions, resolveGridLayout,
   type GridBySizeClass, type NormalizedAction, type ResolvedGrid } from "@meridian-ux/schemas/uiview";
 
 import { PanelRenderer } from "./panel_renderer.js";
@@ -508,10 +508,11 @@ function GridRegions({ grid }: { grid: ResolvedGrid<Slot> }): ReactNode {
         {grid.regions.map(({ region, span, columns, slots }) => {
           const role = gridRegionRoleToken(region.role);
           // A named <section> is a region landmark; an unnamed group stays a <div>.
+          // <nav> and <aside> are always named, by the id when there is no label.
           const Group = role === "navigation" ? "nav" : role === "supporting" ? "aside" : region.label ? "section" : "div";
           return (
             <Group key={region.id} className="mer-region" data-region={region.id} data-region-role={role || undefined}
-              aria-label={region.label || undefined} style={sizeClassVars("--mer-region-span", span)}>
+              aria-label={gridRegionAccessibleName(region)} style={sizeClassVars("--mer-region-span", span)}>
               <div className="mer-region-body"
                 style={{ "--mer-region-columns-medium": Math.min(columns, 2), "--mer-region-columns-expanded": columns } as CSSProperties}>
                 {slots.map(({ slot, span: tiles }) => (
