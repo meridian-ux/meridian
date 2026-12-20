@@ -23,6 +23,24 @@ test("the private playground is an explicit external development consumer, not a
   assert.equal(Object.hasOwn(read("coverage.json").renderers, "playground"), false);
 });
 
+test("a shared-contract modality must list real renderer-owning modalities", () => {
+  const coverage = read("coverage.json");
+  assert.deepEqual(read("renderer_catalog.json").modalities.layout.renderers, ["panel", "conversation", "launchpad"]);
+  for (const [renderers, pattern] of [
+    [[], /layout" renderers must be a non-empty list/],
+    ["panel", /layout" renderers must be a non-empty list/],
+    [["panel", "missing"], /lists "missing"/],
+    [["layout"], /lists "layout"/],
+  ]) {
+    const catalog = read("renderer_catalog.json");
+    catalog.modalities.layout.renderers = renderers;
+    assert.ok(check(catalog, coverage).some((error) => pattern.test(error)), String(renderers));
+  }
+  const owned = read("renderer_catalog.json");
+  owned.renderers.push({ id: "layout-only", modality: "layout", status: "development", source: { kind: "external", repo: "elsewhere", note: "Fixture." } });
+  assert.ok(check(owned, coverage).some((error) => /shared contract and cannot own renderer entries/.test(error)));
+});
+
 test("every coverage renderer needs a catalog row", () => {
   const catalog = read("renderer_catalog.json");
   const coverage = read("coverage.json");
