@@ -150,6 +150,9 @@ const body = themeElementMarkup(theme, "light",
 const page = `<!doctype html><style>${ELEMENTS_CSS}</style>${body}`;
 ```
 
+`themeElementMarkup` throws a `TypeError` for a mode other than `"light"` or
+`"dark"`, so a mode read from a cookie or query string cannot add markup.
+
 The page is usable with script disabled: populate calls run through the
 server's invoker so rows and record fields are in the markup, links are real
 anchors, layouts arrive as declarative shadow DOM, and the theme is an inline

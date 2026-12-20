@@ -160,13 +160,16 @@ const escapeAttribute = (value: string): string =>
  * as an inline style, so the subtree is themed before any script runs. The
  * `theme` attribute carries the theme for the element to re-apply on upgrade.
  * `content` is trusted markup (for example the output of a server render).
+ * `mode` must be "light" or "dark"; anything else throws a `TypeError`, since
+ * the value often reaches server code untyped (from a cookie or query string).
  */
 export function themeElementMarkup(theme: Theme, mode: Mode = "dark", content = ""): string {
+  if (mode !== "light" && mode !== "dark") throw new TypeError(`m-theme mode must be "light" or "dark", got ${JSON.stringify(mode)}`);
   const style = Object.entries(themeToCssVars(theme, mode))
     // A declaration that could close the property or the rule is dropped.
     .filter(([, value]) => !/[;{}<>]/.test(value))
     .map(([key, value]) => `${key}:${value}`);
-  return `<m-theme mode="${mode}" theme="${escapeAttribute(JSON.stringify(theme))}" ` +
+  return `<m-theme mode="${escapeAttribute(mode)}" theme="${escapeAttribute(JSON.stringify(theme))}" ` +
     `style="${escapeAttribute(["display:contents", ...style].join(";"))}">${content}</m-theme>`;
 }
 
