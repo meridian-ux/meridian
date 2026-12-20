@@ -54,10 +54,8 @@ in [ROADMAP.md](ROADMAP.md).
   with `m-view`, slot-only layout elements, `m-host` and `m-theme`. Descriptors
   pass as a property or a base64 protobuf attribute. `@meridian-ux/web/server`
   renders panels and views to markup with declarative shadow DOM layouts that
-  is usable with script disabled. `mount()` is now a wrapper over the elements:
-  the rendered panel sits one element below the container, which keeps
-  `data-panel` and `data-panel-shape`. `renderView` uses layout and panel
-  elements where it used anonymous `div`s; class names are unchanged.
+  is usable with script disabled. The DOM structure of `mount()` and
+  `renderView` changes; see the behavior changes below.
 - Native and browser-WASM text/masked form validation use the same
   [Rust Unicode regex contract](schemas/FORM_PATTERNS.md). Lookaround and
   backreferences require pattern migration, not a JavaScript fallback.
@@ -74,6 +72,18 @@ in [ROADMAP.md](ROADMAP.md).
   do not imply every external operation is implemented or admitted.
 - SwiftUI remains the documented preview. Its existing tests are required;
   unverified native coverage is explicit, not promoted to full parity.
+
+### Behavior changes in the web renderer
+
+- `mount()` is now a wrapper over the custom elements. The rendered panel sits
+  one element below the container, inside the panel's element, not directly in
+  it. The container keeps `data-panel` and `data-panel-shape`. Selectors such as
+  `container > .meridian-uiview-header` need a descendant combinator or must
+  start from the panel element.
+- `renderView` uses layout elements (`m-layout-*`) and panel elements
+  (`m-table-panel`, …) where it used anonymous `div`s. Class names are
+  unchanged, so class selectors keep working; selectors that name `div` or
+  count child levels need updating.
 
 ### Distribution and remaining release gates
 
