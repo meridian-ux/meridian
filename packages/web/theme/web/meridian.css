@@ -38,7 +38,10 @@
 .meridian-uiview-view-body,
 .meridian-uiview-slot,
 .meridian-uiview-col-main,
-.meridian-uiview-col-sidebar {
+.meridian-uiview-col-sidebar,
+.meridian-uiview-grid,
+.meridian-uiview-region,
+.meridian-uiview-region-body {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -60,6 +63,44 @@
 .meridian-uiview-two-column { display: flex; flex-wrap: wrap; align-items: start; }
 .meridian-uiview-col-main { flex: 1 1 320px; }
 .meridian-uiview-col-sidebar { flex: 0 1 240px; }
+/* Layout.grid. The descriptor supplies track counts per size class as custom
+   properties; this stylesheet decides where each size class begins. Container
+   queries, not viewport queries, so a grid nested in a narrow region reflows
+   to the room it actually has. Without this stylesheet the regions simply
+   stack in reading order. */
+.meridian-uiview-grid-scope { container: meridian-grid / inline-size; }
+.meridian-uiview-grid {
+  display: grid;
+  align-items: start;
+  gap: var(--mer-space-6, calc(var(--mer-unit, 4px) * 6));
+  grid-template-columns: repeat(var(--mer-grid-columns-compact, 1), minmax(0, 1fr));
+}
+.meridian-uiview-region {
+  container: meridian-region / inline-size;
+  grid-column: span var(--mer-region-span-compact, 1);
+}
+.meridian-uiview-region-body {
+  display: grid;
+  align-items: start;
+  gap: var(--mer-space-6, calc(var(--mer-unit, 4px) * 6));
+  grid-template-columns: minmax(0, 1fr);
+}
+@container meridian-grid (min-width: 600px) {
+  .meridian-uiview-grid { grid-template-columns: repeat(var(--mer-grid-columns-medium, 1), minmax(0, 1fr)); }
+  .meridian-uiview-region { grid-column: span var(--mer-region-span-medium, 1); }
+}
+@container meridian-grid (min-width: 960px) {
+  .meridian-uiview-grid { grid-template-columns: repeat(var(--mer-grid-columns-expanded, 1), minmax(0, 1fr)); }
+  .meridian-uiview-region { grid-column: span var(--mer-region-span-expanded, 1); }
+}
+@container meridian-region (min-width: 480px) {
+  .meridian-uiview-region-body { grid-template-columns: repeat(var(--mer-region-columns-medium, 1), minmax(0, 1fr)); }
+  .meridian-uiview-region-body > * { grid-column: span var(--mer-tile-span-medium, 1); }
+}
+@container meridian-region (min-width: 840px) {
+  .meridian-uiview-region-body { grid-template-columns: repeat(var(--mer-region-columns-expanded, 1), minmax(0, 1fr)); }
+  .meridian-uiview-region-body > * { grid-column: span var(--mer-tile-span-expanded, 1); }
+}
 .meridian-uiview-tablist { display: flex; flex-wrap: wrap; gap: var(--mer-space-1, var(--mer-unit, 4px)); }
 .meridian-uiview-tab {
   appearance: none;

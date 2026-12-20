@@ -1,13 +1,13 @@
 // ViewRenderer — the composition/layout tier of the React renderer.
 //
 // Renders a meridian.ui.v1 ViewDescriptor: applies the Layout (list / stacked /
-// tabbed / two-column), delegates each Slot's panel to PanelRenderer (so the
+// tabbed / two-column / grid), delegates each Slot's panel to PanelRenderer (so the
 // kit-agnostic panel dispatch is reused), and renders view- and slot-level
 // Actions via the invoker. The layout STRUCTURE is kit-agnostic; the panels and
 // the action affordances come from the active ComponentKit.
 
 import { createContext, useContext, useId, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { PanelDescriptor } from "@meridian-ux/proto-ts/proto/panel_pb.js";
 import type { TablePanel } from "@meridian-ux/proto-ts/proto/table_pb.js";
@@ -17,7 +17,8 @@ import type {
   ViewDescriptor,
 } from "@meridian-ux/proto-ts/proto/view_pb.js";
 import type { Affordance } from "@meridian-ux/proto-ts/proto/affordance_pb.js";
-import { normalizeViewActions, type NormalizedAction } from "@meridian-ux/schemas/uiview";
+import { gridRegionRoleToken, normalizeViewActions, resolveGridLayout,
+  type GridBySizeClass, type NormalizedAction, type ResolvedGrid } from "@meridian-ux/schemas/uiview";
 
 import { PanelRenderer } from "./panel_renderer.js";
 import { useMeridian } from "./provider.js";
@@ -241,13 +242,18 @@ export function ViewRenderer({
   const slots = sorted.filter((s) => !isHeaderRow(s));
   const layout = view.layout?.mode;
 
+  // A grid with no regions resolves to undefined and draws the default stack.
+  const grid = layout?.case === "grid" ? resolveGridLayout(layout.value, slots) : undefined;
   let body: ReactNode;
-  switch (layout?.case) {
+  switch (layout?.case === "grid" && !grid ? "stacked" : layout?.case) {
     case "tabbed":
       body = <TabbedSlots slots={slots} label={`${view.title || view.id || "View"} sections`} />;
       break;
     case "twoColumn":
       body = <TwoColumnSlots slots={slots} />;
+      break;
+    case "grid":
+      body = <GridRegions grid={grid!} />;
       break;
     case "list":
     case "stacked":
@@ -468,6 +474,57 @@ function TwoColumnSlots({ slots }: { slots: Slot[] }): ReactNode {
           <SlotView key={s.id} slot={s} />
         ))}
       </aside>
+    </div>
+  );
+}
+
+// Layout.grid breakpoints. Kit-neutral like the inline styles above, but size
+// classes need container queries, which an inline style cannot express, so the
+// grid carries this one constant rule set. The descriptor supplies only track
+// COUNTS (as custom properties); where a size class begins is decided here.
+const GRID_CSS = `
+.mer-grid-scope{container:mer-grid / inline-size;min-width:0}
+.mer-grid{display:grid;align-items:start;min-width:0;gap:var(--mer-space-6,24px);grid-template-columns:repeat(var(--mer-grid-columns-compact,1),minmax(0,1fr))}
+.mer-region{container:mer-region / inline-size;min-width:0;grid-column:span var(--mer-region-span-compact,1)}
+.mer-region-body{display:grid;align-items:start;min-width:0;gap:var(--mer-space-6,24px);grid-template-columns:minmax(0,1fr)}
+.mer-region-item{min-width:0}
+@container mer-grid (min-width:600px){.mer-grid{grid-template-columns:repeat(var(--mer-grid-columns-medium,1),minmax(0,1fr))}.mer-region{grid-column:span var(--mer-region-span-medium,1)}}
+@container mer-grid (min-width:960px){.mer-grid{grid-template-columns:repeat(var(--mer-grid-columns-expanded,1),minmax(0,1fr))}.mer-region{grid-column:span var(--mer-region-span-expanded,1)}}
+@container mer-region (min-width:480px){.mer-region-body{grid-template-columns:repeat(var(--mer-region-columns-medium,1),minmax(0,1fr))}.mer-region-item{grid-column:span var(--mer-tile-span-medium,1)}}
+@container mer-region (min-width:840px){.mer-region-body{grid-template-columns:repeat(var(--mer-region-columns-expanded,1),minmax(0,1fr))}.mer-region-item{grid-column:span var(--mer-tile-span-expanded,1)}}
+`;
+
+function sizeClassVars(name: string, values: GridBySizeClass): CSSProperties {
+  return { [`${name}-compact`]: values.compact, [`${name}-medium`]: values.medium, [`${name}-expanded`]: values.expanded } as CSSProperties;
+}
+
+// Named regions in declared reading order. The element order never changes with
+// width, so reading and focus order are the authored order on every size class.
+function GridRegions({ grid }: { grid: ResolvedGrid<Slot> }): ReactNode {
+  return (
+    <div className="mer-grid-scope">
+      <style>{GRID_CSS}</style>
+      <div className="mer-grid" style={sizeClassVars("--mer-grid-columns", grid.columns)}>
+        {grid.regions.map(({ region, span, columns, slots }) => {
+          const role = gridRegionRoleToken(region.role);
+          // A named <section> is a region landmark; an unnamed group stays a <div>.
+          const Group = role === "navigation" ? "nav" : role === "supporting" ? "aside" : region.label ? "section" : "div";
+          return (
+            <Group key={region.id} className="mer-region" data-region={region.id} data-region-role={role || undefined}
+              aria-label={region.label || undefined} style={sizeClassVars("--mer-region-span", span)}>
+              <div className="mer-region-body"
+                style={{ "--mer-region-columns-medium": Math.min(columns, 2), "--mer-region-columns-expanded": columns } as CSSProperties}>
+                {slots.map(({ slot, span: tiles }) => (
+                  <div key={slot.id} className="mer-region-item"
+                    style={{ "--mer-tile-span-medium": Math.min(tiles, 2), "--mer-tile-span-expanded": tiles } as CSSProperties}>
+                    <SlotView slot={slot} />
+                  </div>
+                ))}
+              </div>
+            </Group>
+          );
+        })}
+      </div>
     </div>
   );
 }
