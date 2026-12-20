@@ -145,6 +145,19 @@ ties; unlabeled slots remain persistent regions above the selector. No labeled
 slots means a plain ordered stack, not an inferred tab strip. This aligns the
 web-components tier with the shared React layout contract.
 
+A `grid` layout draws each non-empty region as a group in declared order:
+`nav` for a navigation region, `aside` for a supporting one, a named `section`
+for any other labeled region. Each carries `data-region`, `data-region-role`
+and the region label as its accessible name. The renderer sets only track
+counts, as custom properties per size class (`--mer-grid-columns-*`,
+`--mer-region-span-*`, `--mer-region-columns-*`, `--mer-tile-span-*`).
+`@meridian-ux/web/theme.css` decides where compact, medium and expanded begin,
+using container queries so a nested grid follows the room it has. Element
+order never changes with width, so reading and focus order stay as authored.
+Without the stylesheet the regions stack in that order. A host that wants
+different breakpoints overrides those rules; it does not change the descriptor.
+`DesignProvenance` on a view or panel is not rendered and produces no markup.
+
 Tabs use manual activation: Left/Right/Home/End move focus; Enter/Space or click
 activates. Only active tab content mounts/fetches, and switching disposes the
 old panel's live resources. Returning to a tab creates a fresh panel; local

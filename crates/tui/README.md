@@ -298,8 +298,10 @@ host's frame with `render`, passing the same `Context` and host-owned `RpcInvoke
 used for panels. The standalone offline viewer accepts `meridian-tui view.binpb
 --view`; it refuses reads and mutations visibly rather than returning empty success.
 
-All four modes preserve stable position order and header-row sections. At both
-80 columns and wider widths, main sections precede a labeled sidebar. Unset or
+Every mode preserves stable position order and header-row sections. At both
+80 columns and wider widths, main sections precede a labeled sidebar. A `grid`
+view shows each non-empty region as a `Region: <label> [<id>]` group in declared
+order at every width; column tracks and tile grids are not drawn. Unset or
 unknown modes stack. Tabbed views keep unlabeled regions before the selector;
 only the selected labeled tab's body mounts. F6/Shift+F6 move between sections,
 tab labels, and actions. Left/Right/Home/End browse tab labels; Enter/Space
