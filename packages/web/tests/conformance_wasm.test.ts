@@ -582,8 +582,9 @@ describe("web-components stateful ViewDescriptor corpus through real WASM", () =
       }
     } finally {
       container.querySelectorAll<HTMLElement>(".meridian-uiview-panel").forEach(disposePanel);
-      // Include every panel root regardless of its presentation class.
-      container.querySelectorAll<HTMLElement>(".meridian-uiview-slot > div").forEach(disposePanel);
+      // Include every panel root regardless of its presentation class. A view
+      // renders each panel into that panel's own element, marked `managed`.
+      container.querySelectorAll<HTMLElement>(".meridian-uiview-slot > [managed]").forEach(disposePanel);
       container.remove();
       window.matchMedia = originalMatchMedia;
       log.mockRestore(); warn.mockRestore(); vi.unstubAllGlobals();
