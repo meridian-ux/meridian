@@ -1,0 +1,153 @@
+id: "grid"
+title: "Shared layout grid"
+layout {
+  grid {
+    regions {
+      id: "summary"
+      label: "Summary region"
+      role: REGION_ROLE_SUMMARY
+      columns: 2
+    }
+    regions {
+      id: "main"
+      label: "Main region"
+      role: REGION_ROLE_MAIN
+      column_span: 2
+      columns: 2
+    }
+    regions {
+      id: "rail"
+      label: "Details rail"
+      role: REGION_ROLE_SUPPORTING
+      column_span: 1
+    }
+    regions {
+      id: "vacant"
+      label: "Vacant region"
+      role: REGION_ROLE_NAVIGATION
+    }
+    regions {
+      id: "main"
+      label: "Duplicate main"
+      column_span: 3
+    }
+    columns: 3
+    rules {
+      size_class: SIZE_CLASS_MEDIUM
+      columns: 2
+      spans {
+        region: "main"
+        column_span: 2
+      }
+      spans {
+        region: "rail"
+      }
+      spans {
+        region: "undeclared"
+        column_span: 1
+      }
+    }
+  }
+}
+slots {
+  id: "last"
+  position: 20
+  title: "Section last"
+  placement {
+    region: "summary"
+  }
+  panel {
+    panel_id: "last"
+    title: "Panel last"
+    detail_header {
+      title: "Content last"
+    }
+  }
+}
+slots {
+  id: "first"
+  position: -1
+  title: "Section first"
+  placement {
+    region: "rail"
+  }
+  panel {
+    panel_id: "first"
+    title: "Panel first"
+    detail_header {
+      title: "Content first"
+    }
+  }
+}
+slots {
+  id: "tie-a"
+  position: 5
+  title: "Section tie-a"
+  placement {
+    region: "main"
+    column_span: 2
+  }
+  panel {
+    panel_id: "tie-a"
+    title: "Panel tie-a"
+    detail_header {
+      title: "Content tie-a"
+    }
+    provenance {
+      source_kind: "design-tool"
+      file_key: "panel-file-key"
+      node_id: "panel-node-7:42"
+    }
+  }
+}
+slots {
+  id: "tie-b"
+  position: 5
+  title: "Section tie-b"
+  placement {
+    region: "summary"
+  }
+  panel {
+    panel_id: "tie-b"
+    title: "Panel tie-b"
+    detail_header {
+      title: "Content tie-b"
+    }
+  }
+}
+slots {
+  id: "header"
+  position: 99
+  title: "Section header"
+  placement {
+    header_row: true
+    region: "rail"
+  }
+  panel {
+    panel_id: "header"
+    title: "Panel header"
+    detail_header {
+      title: "Content header"
+    }
+  }
+}
+slots {
+  id: "stray"
+  title: "Section stray"
+  placement {
+    region: "undeclared"
+  }
+  panel {
+    panel_id: "stray"
+    title: "Panel stray"
+    detail_header {
+      title: "Content stray"
+    }
+  }
+}
+provenance {
+  source_kind: "design-tool"
+  file_key: "view-file-key"
+  node_id: "view-node-1:2"
+  version: "design-rev-9"
+}

@@ -75,6 +75,7 @@ describe("passive conversation view realization over the shared binary corpus", 
           cursor = next + label.length;
         }
         for (const text of fixture.staticContent) expect(expected).toContain(text);
+        for (const hidden of fixture.absent ?? []) expect(container.innerHTML).not.toContain(hidden);
         if (fixture.name.startsWith("gate-")) expect(expected).not.toContain("Fetched scoped");
         if (fixture.name === "repeated") { expect(expected).not.toContain("001.20"); expect(expected).not.toContain("Second row"); }
       }

@@ -48,6 +48,54 @@ def cases():
         result.append({"name": mode, "view": view, "context": {}, "responses": {}, "order": order, "tabs": tabs,
                        "content": [f"Content {name}" for name in order] + ["Export layout", "Inspect section"]})
 
+    # Region grid: region order, not position order, is the reading order. The
+    # case also carries what a renderer must tolerate without dropping content:
+    # an undeclared region, a duplicate id, a region with no slots, a rule for
+    # an undeclared region, and passive design provenance.
+    slots = [slot("last", 20), slot("first", -1), slot("tie-a", 5), slot("tie-b", 5), slot("header", 99), slot("stray", 0)]
+    for item, placement in zip(slots, [{"region": "summary"}, {"region": "rail"}, {"region": "main", "columnSpan": 2},
+                                       {"region": "summary"}, {"headerRow": True, "region": "rail"}, {"region": "undeclared"}]):
+        item["placement"] = placement
+    slots[2]["panel"]["provenance"] = {"sourceKind": "design-tool", "fileKey": "panel-file-key", "nodeId": "panel-node-7:42"}
+    grid = {"columns": 3, "regions": [
+        {"id": "summary", "label": "Summary region", "role": "REGION_ROLE_SUMMARY", "columns": 2},
+        {"id": "main", "label": "Main region", "role": "REGION_ROLE_MAIN", "columnSpan": 2, "columns": 2},
+        {"id": "rail", "label": "Details rail", "role": "REGION_ROLE_SUPPORTING", "columnSpan": 1},
+        {"id": "vacant", "label": "Vacant region", "role": "REGION_ROLE_NAVIGATION"},
+        {"id": "main", "label": "Duplicate main", "columnSpan": 3}],
+        "rules": [{"sizeClass": "SIZE_CLASS_MEDIUM", "columns": 2,
+                   "spans": [{"region": "main", "columnSpan": 2}, {"region": "rail"}, {"region": "undeclared", "columnSpan": 1}]}]}
+    order = ["header", "tie-b", "last", "stray", "tie-a", "first"]
+    result.append({"name": "grid", "view": {"id": "grid", "title": "Shared layout grid", "slots": slots, "layout": {"grid": grid},
+                                            "provenance": {"sourceKind": "design-tool", "fileKey": "view-file-key",
+                                                           "nodeId": "view-node-1:2", "version": "design-rev-9"}},
+                   "context": {}, "responses": {}, "order": order, "tabs": [],
+                   "content": [f"Content {name}" for name in order],
+                   "regions": ["Summary region", "Main region", "Details rail"],
+                   "absent": ["Vacant region", "Duplicate main", "design-tool", "view-file-key", "view-node-1:2",
+                              "design-rev-9", "panel-file-key", "panel-node-7:42"]})
+    inner = slot("inner")
+    inner["placement"] = {"region": "inner-region"}
+    nested = slot("nested")
+    nested["placement"] = {"region": "side"}
+    nested["subView"] = {"id": "grid-child", "title": "Shared nested grid child", "slots": [inner],
+                         "layout": {"grid": {"columns": 2, "regions": [{"id": "inner-region", "label": "Inner region"}]}}}
+    outer = slot("outer", 7)
+    outer["placement"] = {"region": "main"}
+    result.append({"name": "grid-nested", "view": {"id": "grid-nested", "title": "Shared nested grid root", "slots": [nested, outer],
+                                                   "layout": {"grid": {"columns": 2, "regions": [
+                                                       {"id": "main", "label": "Outer main", "role": "REGION_ROLE_MAIN", "columnSpan": 1},
+                                                       {"id": "side", "label": "Outer side", "columnSpan": 1}]}}},
+                   "context": {}, "responses": {}, "order": ["outer", "nested", "inner"], "tabs": [],
+                   "content": ["Content outer", "Shared nested grid child", "Content inner"],
+                   "regions": ["Outer main", "Outer side", "Inner region"], "absent": []})
+    slots = [slot("last", 20), slot("first", -1), slot("tie-a", 5), slot("tie-b", 5)]
+    order = ["first", "tie-a", "tie-b", "last"]
+    result.append({"name": "grid-no-regions", "view": {"id": "grid-no-regions", "title": "Shared grid without regions", "slots": slots,
+                                                       "layout": {"grid": {"columns": 4}}},
+                   "context": {}, "responses": {}, "order": order, "tabs": [],
+                   "content": [f"Content {name}" for name in order], "regions": [], "absent": []})
+
     for name, value in [("missing", None), ("null", None), ("empty", ""), ("false", False), ("zero", 0), ("open", "scope-A")]:
         gated = slot("gated")
         gated.update(dependsOnSelectionKey="scope", dependsOnPlaceholder="Choose a scope first")
@@ -77,6 +125,8 @@ def cases():
         elif name == "repeated":
             case["staticOrder"] = ["nested", "inner"]
             case["staticContent"] = ["Repeated template only", "fixture.Layout/Rows", "Shared nested child", "Panel inner"]
+        elif name.startswith("grid"):
+            case["staticContent"] = case["content"] + [f"Region: {label} [" for label in case["regions"]]
     return result
 
 

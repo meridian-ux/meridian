@@ -744,9 +744,10 @@ message GridLayout {
 message Region {
   // Stable id, referenced by Placement.region and RegionSpan.region.
   string id = 1 [(google.api.field_behavior) = REQUIRED];
-  // Resolved copy naming the region: its accessible name, and its visible
-  // heading wherever the grid is linearized. Empty ⇒ the id stands in on
-  // text surfaces and the region is an unnamed group elsewhere.
+  // Resolved copy naming the region: its accessible name on every surface,
+  // and its visible heading on text surfaces (terminal, static transcript).
+  // Empty ⇒ the id stands in on text surfaces and the region is an unnamed
+  // group elsewhere.
   string label = 2 [(google.api.field_behavior) = OPTIONAL];
   // What the region is for. Renderers map it to a platform landmark.
   RegionRole role = 3 [(google.api.field_behavior) = OPTIONAL];

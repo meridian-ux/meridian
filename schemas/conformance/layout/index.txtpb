@@ -707,6 +707,399 @@ fields {
       values {
         struct_value {
           fields {
+            key: "absent"
+            value {
+              list_value {
+                values {
+                  string_value: "Vacant region"
+                }
+                values {
+                  string_value: "Duplicate main"
+                }
+                values {
+                  string_value: "design-tool"
+                }
+                values {
+                  string_value: "view-file-key"
+                }
+                values {
+                  string_value: "view-node-1:2"
+                }
+                values {
+                  string_value: "design-rev-9"
+                }
+                values {
+                  string_value: "panel-file-key"
+                }
+                values {
+                  string_value: "panel-node-7:42"
+                }
+              }
+            }
+          }
+          fields {
+            key: "content"
+            value {
+              list_value {
+                values {
+                  string_value: "Content header"
+                }
+                values {
+                  string_value: "Content tie-b"
+                }
+                values {
+                  string_value: "Content last"
+                }
+                values {
+                  string_value: "Content stray"
+                }
+                values {
+                  string_value: "Content tie-a"
+                }
+                values {
+                  string_value: "Content first"
+                }
+              }
+            }
+          }
+          fields {
+            key: "name"
+            value {
+              string_value: "grid"
+            }
+          }
+          fields {
+            key: "order"
+            value {
+              list_value {
+                values {
+                  string_value: "header"
+                }
+                values {
+                  string_value: "tie-b"
+                }
+                values {
+                  string_value: "last"
+                }
+                values {
+                  string_value: "stray"
+                }
+                values {
+                  string_value: "tie-a"
+                }
+                values {
+                  string_value: "first"
+                }
+              }
+            }
+          }
+          fields {
+            key: "regions"
+            value {
+              list_value {
+                values {
+                  string_value: "Summary region"
+                }
+                values {
+                  string_value: "Main region"
+                }
+                values {
+                  string_value: "Details rail"
+                }
+              }
+            }
+          }
+          fields {
+            key: "staticContent"
+            value {
+              list_value {
+                values {
+                  string_value: "Content header"
+                }
+                values {
+                  string_value: "Content tie-b"
+                }
+                values {
+                  string_value: "Content last"
+                }
+                values {
+                  string_value: "Content stray"
+                }
+                values {
+                  string_value: "Content tie-a"
+                }
+                values {
+                  string_value: "Content first"
+                }
+                values {
+                  string_value: "Region: Summary region ["
+                }
+                values {
+                  string_value: "Region: Main region ["
+                }
+                values {
+                  string_value: "Region: Details rail ["
+                }
+              }
+            }
+          }
+          fields {
+            key: "staticOrder"
+            value {
+              list_value {
+                values {
+                  string_value: "header"
+                }
+                values {
+                  string_value: "tie-b"
+                }
+                values {
+                  string_value: "last"
+                }
+                values {
+                  string_value: "stray"
+                }
+                values {
+                  string_value: "tie-a"
+                }
+                values {
+                  string_value: "first"
+                }
+              }
+            }
+          }
+          fields {
+            key: "tabs"
+            value {
+              list_value {
+              }
+            }
+          }
+        }
+      }
+      values {
+        struct_value {
+          fields {
+            key: "absent"
+            value {
+              list_value {
+              }
+            }
+          }
+          fields {
+            key: "content"
+            value {
+              list_value {
+                values {
+                  string_value: "Content outer"
+                }
+                values {
+                  string_value: "Shared nested grid child"
+                }
+                values {
+                  string_value: "Content inner"
+                }
+              }
+            }
+          }
+          fields {
+            key: "name"
+            value {
+              string_value: "grid-nested"
+            }
+          }
+          fields {
+            key: "order"
+            value {
+              list_value {
+                values {
+                  string_value: "outer"
+                }
+                values {
+                  string_value: "nested"
+                }
+                values {
+                  string_value: "inner"
+                }
+              }
+            }
+          }
+          fields {
+            key: "regions"
+            value {
+              list_value {
+                values {
+                  string_value: "Outer main"
+                }
+                values {
+                  string_value: "Outer side"
+                }
+                values {
+                  string_value: "Inner region"
+                }
+              }
+            }
+          }
+          fields {
+            key: "staticContent"
+            value {
+              list_value {
+                values {
+                  string_value: "Content outer"
+                }
+                values {
+                  string_value: "Shared nested grid child"
+                }
+                values {
+                  string_value: "Content inner"
+                }
+                values {
+                  string_value: "Region: Outer main ["
+                }
+                values {
+                  string_value: "Region: Outer side ["
+                }
+                values {
+                  string_value: "Region: Inner region ["
+                }
+              }
+            }
+          }
+          fields {
+            key: "staticOrder"
+            value {
+              list_value {
+                values {
+                  string_value: "outer"
+                }
+                values {
+                  string_value: "nested"
+                }
+                values {
+                  string_value: "inner"
+                }
+              }
+            }
+          }
+          fields {
+            key: "tabs"
+            value {
+              list_value {
+              }
+            }
+          }
+        }
+      }
+      values {
+        struct_value {
+          fields {
+            key: "absent"
+            value {
+              list_value {
+              }
+            }
+          }
+          fields {
+            key: "content"
+            value {
+              list_value {
+                values {
+                  string_value: "Content first"
+                }
+                values {
+                  string_value: "Content tie-a"
+                }
+                values {
+                  string_value: "Content tie-b"
+                }
+                values {
+                  string_value: "Content last"
+                }
+              }
+            }
+          }
+          fields {
+            key: "name"
+            value {
+              string_value: "grid-no-regions"
+            }
+          }
+          fields {
+            key: "order"
+            value {
+              list_value {
+                values {
+                  string_value: "first"
+                }
+                values {
+                  string_value: "tie-a"
+                }
+                values {
+                  string_value: "tie-b"
+                }
+                values {
+                  string_value: "last"
+                }
+              }
+            }
+          }
+          fields {
+            key: "regions"
+            value {
+              list_value {
+              }
+            }
+          }
+          fields {
+            key: "staticContent"
+            value {
+              list_value {
+                values {
+                  string_value: "Content first"
+                }
+                values {
+                  string_value: "Content tie-a"
+                }
+                values {
+                  string_value: "Content tie-b"
+                }
+                values {
+                  string_value: "Content last"
+                }
+              }
+            }
+          }
+          fields {
+            key: "staticOrder"
+            value {
+              list_value {
+                values {
+                  string_value: "first"
+                }
+                values {
+                  string_value: "tie-a"
+                }
+                values {
+                  string_value: "tie-b"
+                }
+                values {
+                  string_value: "last"
+                }
+              }
+            }
+          }
+          fields {
+            key: "tabs"
+            value {
+              list_value {
+              }
+            }
+          }
+        }
+      }
+      values {
+        struct_value {
+          fields {
             key: "content"
             value {
               list_value {
