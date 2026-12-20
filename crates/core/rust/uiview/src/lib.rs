@@ -103,7 +103,7 @@ pub use stat::{
     compute_stat, compute_stat_with_response, format_stat_number, trend_arrow, StatComputed,
     StatSemantics, StatTrend,
 };
-pub use static_view::{static_view_text, StaticViewError};
+pub use static_view::{grid_region_groups, grid_region_heading, static_view_text, StaticViewError};
 pub use stream::{
     stream_frame_data, stream_frame_from_json, StreamError, StreamInvoker, StreamSession,
 };

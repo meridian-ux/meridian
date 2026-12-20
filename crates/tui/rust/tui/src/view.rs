@@ -6,6 +6,7 @@ use std::{
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use meridian_uiview::{
+    grid_region_groups, grid_region_heading,
     proto::{
         layout, panel_descriptor::Body, AffordanceCollection, PanelDescriptor, Slot, ViewDescriptor,
     },
@@ -1008,6 +1009,16 @@ impl<'a, I: RpcInvoker> Planner<'a, I> {
                 }
                 if selected != usize::MAX {
                     self.slot(view, selected, path, source, record, depth)?;
+                }
+            }
+            Some(layout::Mode::Grid(grid)) if !grid.regions.is_empty() => {
+                // A terminal linearizes at every width, like two_column: each
+                // region is a labeled group in declared reading order.
+                for (region, members) in grid_region_groups(grid, view, &ordered) {
+                    self.text(grid_region_heading(region));
+                    for i in members {
+                        self.slot(view, i, path, source, record.clone(), depth)?;
+                    }
                 }
             }
             Some(layout::Mode::TwoColumn(_)) => {
