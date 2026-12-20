@@ -1,6 +1,6 @@
 ## 1. Schema
 
-- [ ] 1.1 Add `GridLayout`, `Region`, `RegionRole`, `SizeClass`, `ResponsiveRule`, `RegionSpan`, `Placement.region` / `column_span`, and reserve `Layout` tag 5.
+- [ ] 1.1 Add `GridLayout`, `Region`, `RegionRole`, `SizeClass`, `ResponsiveRule`, `RegionSpan`, `Placement.region` / `column_span`, and reserve the unknown-arm probe tags (`Layout` 5, `PanelDescriptor` 100).
 - [ ] 1.2 Add `DesignProvenance` and the `provenance` fields on `ViewDescriptor` and `PanelDescriptor`.
 - [ ] 1.3 Regenerate the committed descriptor set and the design vocabulary inventory.
 
