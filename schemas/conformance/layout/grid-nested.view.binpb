@@ -1,0 +1,21 @@
+
+grid-nestedShared nested grid root2220
+
+main
+Outer main 
+
+side
+Outer side :è
+nested"Section nested**side2)
+nestedPanel nestedš
+Content nestedBš
+
+grid-childShared nested grid child2"2 
+
+inner-regionInner region:N
+inner"Section inner**inner-region2&
+innerPanel innerš
+Content inner:H
+outer"Section outer**main2&
+outerPanel outerš
+Content outer

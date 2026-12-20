@@ -1,0 +1,38 @@
+
+gridShared layout grid2¶2³
+
+summarySummary region(
+
+mainMain region (
+
+railDetails rail 
+
+vacantVacant region
+
+mainDuplicate main &
+main
+rail
+
+undeclared:F
+last"Section last*	*summary2#
+last
+Panel lastš
+Content last:Q
+firstÿÿÿÿÿÿÿÿÿ"Section first**rail2&
+firstPanel firstš
+Content first:{
+tie-a"Section tie-a**main02W
+tie-aPanel tie-aš
+Content tie-a’.
+design-toolpanel-file-keypanel-node-7:42:K
+tie-b"Section tie-b*	*summary2&
+tie-bPanel tie-bš
+Content tie-b:O
+headerc"Section header* *rail2)
+headerPanel headerš
+Content header:L
+stray"Section stray**
+undeclared2&
+strayPanel strayš
+Content strayZ9
+design-toolview-file-keyview-node-1:2"design-rev-9

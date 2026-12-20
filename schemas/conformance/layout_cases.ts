@@ -9,7 +9,9 @@ import { ViewDescriptorSchema } from "@meridian-ux/proto-ts/proto/view_pb.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "layout");
 const struct = (name: string) => toJson(StructSchema, fromBinary(StructSchema, readFileSync(join(root, name))));
-const index = struct("index.binpb") as unknown as { cases: Array<{ name: string; order: string[]; tabs: string[]; content: string[]; staticOrder: string[]; staticContent: string[]; gateOpen?: boolean }> };
+const index = struct("index.binpb") as unknown as { cases: Array<{ name: string; order: string[]; tabs: string[]; content: string[]; staticOrder: string[]; staticContent: string[]; gateOpen?: boolean;
+  /** Grid cases: accessible names of the drawn regions, in reading order. */ regions?: string[];
+  /** Text no surface may draw (undrawn regions, design provenance). */ absent?: string[] }> };
 export const LAYOUT_CASES = index.cases.map(fixture => ({
   ...fixture,
   view: fromBinary(ViewDescriptorSchema, readFileSync(join(root, `${fixture.name}.view.binpb`))),
