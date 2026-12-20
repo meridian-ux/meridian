@@ -57,4 +57,22 @@ describe("ViewRenderer grid regions", () => {
     for (const hidden of ["design-tool", "file-key-1", "file-key-2", "node-9:1", "rev-3"]) expect(html).not.toContain(hidden);
     expect(html).toBe(markup(kit, false));
   });
+
+  it.each([htmlKit, shadcnKit])("$id names every navigation and supporting landmark, from the region id when unlabeled", kit => {
+    const view = fromJson(ViewDescriptorSchema, {
+      id: "unlabeled", title: "Unlabeled",
+      layout: { grid: { columns: 3, regions: [
+        { id: "primary-nav", role: "REGION_ROLE_NAVIGATION" },
+        { id: "section-nav", role: "REGION_ROLE_NAVIGATION" },
+        { id: "main", role: "REGION_ROLE_MAIN" },
+        { id: "aside-rail", role: "REGION_ROLE_SUPPORTING" }] } },
+      slots: ["primary-nav", "section-nav", "main", "aside-rail"].map((region, position) =>
+        ({ id: `s-${region}`, position, title: region, placement: { region }, panel: { panelId: region, title: region } })),
+    });
+    const html = renderToStaticMarkup(createElement(MeridianProvider, { kit, invoker, adhoc, children: createElement(ViewRenderer, { view }) }));
+    const document = new DOMParser().parseFromString(html, "text/html");
+    // Two unnamed <nav>s would be identical landmarks to a screen reader.
+    expect([...document.querySelectorAll<HTMLElement>("[data-region]")].map(region => [region.tagName, region.getAttribute("aria-label")])).toEqual([
+      ["NAV", "primary-nav"], ["NAV", "section-nav"], ["DIV", null], ["ASIDE", "aside-rail"]]);
+  });
 });

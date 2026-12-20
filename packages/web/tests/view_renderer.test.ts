@@ -137,6 +137,26 @@ describe("renderView grid regions", () => {
     } finally { disposeView(root); }
   });
 
+  it("names every navigation and supporting landmark, from the region id when unlabeled", async () => {
+    const root = document.createElement("div");
+    await renderView({ root, wasm, context, invoker: { invoke: vi.fn(async () => ({})) }, view: fromJson(ViewDescriptorSchema, {
+      id: "unlabeled", title: "Unlabeled",
+      layout: { grid: { columns: 3, regions: [
+        { id: "primary-nav", role: "REGION_ROLE_NAVIGATION" },
+        { id: "section-nav", role: "REGION_ROLE_NAVIGATION" },
+        { id: "main", role: "REGION_ROLE_MAIN" },
+        { id: "aside-rail", role: "REGION_ROLE_SUPPORTING" }] } },
+      slots: ["primary-nav", "section-nav", "main", "aside-rail"].map((region, position) =>
+        ({ id: `s-${region}`, position, title: region, placement: { region } })),
+    }) });
+    try {
+      // Two unnamed <nav>s would be identical landmarks to a screen reader.
+      const regions = [...root.querySelectorAll<HTMLElement>("[data-region]")];
+      expect(regions.map(region => [region.tagName, region.getAttribute("aria-label")])).toEqual([
+        ["NAV", "primary-nav"], ["NAV", "section-nav"], ["DIV", null], ["ASIDE", "aside-rail"]]);
+    } finally { disposeView(root); }
+  });
+
   it("carries only track counts per size class, never lengths", async () => {
     const root = await render();
     try {
