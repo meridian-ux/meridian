@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { clone, create, createFileRegistry, fromBinary, fromJson, toBinary } from "@bufbuild/protobuf";
 import { FileDescriptorSetSchema, MessageOptionsSchema } from "@bufbuild/protobuf/wkt";
-import { expectedRemoval, loadRemovalReference, RETIRED_FIELDS, RETIRED_MESSAGES, RETIRED_ENUMS, survivingImportReference, verifyRemoval } from "./affordance_removal.mjs";
+import { expectedRemoval, loadRemovalReference, RETIRED_FIELDS, RETIRED_MESSAGES, RETIRED_ENUMS, survivingImportReference, verifyRemoval, verifyRetirement } from "./affordance_removal.mjs";
 import { applyFacades, descriptorFiles, modulePath } from "./proto_facades.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -16,6 +16,10 @@ const built = spawnSync(join(root, "node_modules/.bin/buf"), ["build", "schemas"
 assert.equal(built.status, 0, built.stderr);
 const actual = fromBinary(FileDescriptorSetSchema, readFileSync(join(scratch, "actual.binpb")));
 const previous = loadRemovalReference();
+// The exact reviewed removal, derived from the frozen reference. Exact-guard
+// tests mutate this image, never current source, which may carry reviewed
+// FILE-compatible additions (see schemas/compat/README.md).
+const exact = expectedRemoval(previous);
 const file = image => image.file.find(file => file.name === "proto/interaction.proto");
 const message = (image, name) => file(image).messageType.find(message => message.name === name);
 
@@ -59,8 +63,9 @@ for (const mode of ["ts", "js+dts"]) test(`actual pinned ${mode} generation forw
   assert.match(readFileSync(join(output, "proto/view_pb" + extension), "utf8"), /ViewDescriptorSchema/);
 });
 
-test("real source compiles to exactly nine reserved fields, three retired messages, and one enum", () => {
-  assert.deepEqual(verifyRemoval(previous, actual), { fields: 9, messages: 3, enums: 1 });
+test("real source keeps nine reserved fields, three retired messages, and one enum retired", () => {
+  verifyRetirement(actual);
+  assert.deepEqual(verifyRemoval(previous, exact), { fields: 9, messages: 3, enums: 1 });
   const registry = createFileRegistry(actual);
   for (const name of RETIRED_MESSAGES) assert.equal(registry.getMessage(`meridian.ui.v1.${name}`), undefined);
   for (const name of RETIRED_ENUMS) assert.equal(registry.getEnum(`meridian.ui.v1.${name}`), undefined);
@@ -79,10 +84,10 @@ test("real source compiles to exactly nine reserved fields, three retired messag
 for (const [name, fields] of Object.entries(RETIRED_FIELDS)) for (const [fieldName, tag] of Object.entries(fields)) {
   test(`rejects missing name or tag reservation for ${name}.${fieldName}`, () => {
     for (const kind of ["name", "tag"]) {
-      const bad = clone(FileDescriptorSetSchema, actual), value = message(bad, name);
+      const bad = clone(FileDescriptorSetSchema, exact), value = message(bad, name);
       if (kind === "name") value.reservedName = value.reservedName.filter(name => name !== fieldName);
       else value.reservedRange = value.reservedRange.filter(range => range.start !== tag);
-      assert.throws(() => verifyRemoval(previous, bad));
+      assert.throws(() => verifyRemoval(previous, bad), /exact reviewed removal/);
     }
   });
 }
@@ -97,9 +102,9 @@ for (const [label, mutate] of [
   ["duplicate file", image => { image.file.push(image.file[0]); }],
   ["unreviewed ownership move", image => { file(image).name = "proto/unreviewed.proto"; }],
 ]) test(`exact whole-module guard rejects ${label}`, () => {
-  const bad = clone(FileDescriptorSetSchema, actual);
+  const bad = clone(FileDescriptorSetSchema, exact);
   mutate(bad);
-  assert.throws(() => verifyRemoval(previous, bad));
+  assert.throws(() => verifyRemoval(previous, bad), /exact reviewed removal|duplicate descriptor file/);
 });
 
 test("unchanged additive image is not mislabeled as removal completion", () => {

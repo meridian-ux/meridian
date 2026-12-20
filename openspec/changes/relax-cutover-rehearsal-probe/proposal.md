@@ -32,4 +32,4 @@ None.
 
 ## Impact
 
-`schemas/tools/affordance_removal_probe.mjs` and its tests, `schemas/compat/README.md`, `schemas/migration/REMOVAL.md`, and one step name in `.github/workflows/ci.yml`. No schema, generated binding, frozen reference, digest, `buf.yaml` rule, release-line selector, package version or publication step changes. This change grants no merge, release or publication approval.
+`schemas/tools/affordance_removal_probe.mjs` and its tests, the current-source assertion in `schemas/tools/affordance_removal.test.mjs`, `schemas/compat/README.md`, `schemas/migration/REMOVAL.md`, and one step name in `.github/workflows/ci.yml`. No schema, generated binding, frozen reference, digest, `buf.yaml` rule, release-line selector, package version or publication step changes. This change grants no merge, release or publication approval.
