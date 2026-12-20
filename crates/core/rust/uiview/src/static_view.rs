@@ -7,6 +7,57 @@ use std::fmt::{self, Write};
 #[error("static view construction limit exceeded")]
 pub struct StaticViewError;
 
+/// Group a grid's body slots by region, in declared region order.
+///
+/// `slots` holds indexes into `view.slots`, already in baseline order with
+/// header-row slots removed. Each returned group keeps that order. The shared
+/// rules every surface applies: the first declaration of an id wins, a slot
+/// naming no declared region joins the first MAIN region (else the first
+/// region), a region with no slots is omitted, and no slot is ever dropped.
+/// A grid with no regions returns no groups; callers then draw a plain stack.
+pub fn grid_region_groups<'a>(
+    grid: &'a proto::GridLayout,
+    view: &ViewDescriptor,
+    slots: &[usize],
+) -> Vec<(&'a proto::Region, Vec<usize>)> {
+    let mut groups: Vec<(&proto::Region, Vec<usize>)> = Vec::new();
+    for region in &grid.regions {
+        if !groups.iter().any(|(seen, _)| seen.id == region.id) {
+            groups.push((region, Vec::new()));
+        }
+    }
+    if groups.is_empty() {
+        return groups;
+    }
+    let fallback = groups
+        .iter()
+        .position(|(region, _)| region.role == proto::RegionRole::Main as i32)
+        .unwrap_or(0);
+    for &index in slots {
+        let wanted = view.slots[index]
+            .placement
+            .as_ref()
+            .map_or("", |placement| placement.region.as_str());
+        let target = groups
+            .iter()
+            .position(|(region, _)| !wanted.is_empty() && region.id == wanted)
+            .unwrap_or(fallback);
+        groups[target].1.push(index);
+    }
+    groups.retain(|(_, members)| !members.is_empty());
+    groups
+}
+
+/// The heading a text surface shows for a region.
+pub fn grid_region_heading(region: &proto::Region) -> String {
+    let label = if region.label.is_empty() {
+        &region.id
+    } else {
+        &region.label
+    };
+    format!("Region: {label} [{}]", region.id)
+}
+
 struct Text {
     value: String,
     remaining: usize,
@@ -88,16 +139,31 @@ impl Text {
         if view.slots.len() > self.nodes {
             return Err(StaticViewError);
         }
-        let mut slots: Vec<_> = view.slots.iter().collect();
-        slots.sort_by_key(|slot| slot.position);
-        for slot in slots
-            .iter()
-            .filter(|slot| slot.placement.as_ref().is_some_and(|p| p.header_row))
-        {
-            self.slot(slot, depth)?;
+        let mut order: Vec<usize> = (0..view.slots.len()).collect();
+        order.sort_by_key(|index| view.slots[*index].position);
+        let header = |index: &usize| {
+            view.slots[*index]
+                .placement
+                .as_ref()
+                .is_some_and(|p| p.header_row)
+        };
+        for index in order.iter().filter(|index| header(index)) {
+            self.slot(&view.slots[*index], depth)?;
         }
-        slots.retain(|slot| !slot.placement.as_ref().is_some_and(|p| p.header_row));
+        order.retain(|index| !header(index));
+        let mut slots: Vec<_> = order.iter().map(|index| &view.slots[*index]).collect();
         match view.layout.as_ref().and_then(|layout| layout.mode.as_ref()) {
+            Some(layout::Mode::Grid(grid)) if !grid.regions.is_empty() => {
+                // Static text is always the compact size class: every region
+                // is a labeled group in declared reading order.
+                for (region, members) in grid_region_groups(grid, view, &order) {
+                    self.node(depth)?;
+                    self.copy(&grid_region_heading(region))?;
+                    for index in members {
+                        self.slot(&view.slots[index], depth)?;
+                    }
+                }
+            }
             Some(layout::Mode::TwoColumn(_)) => {
                 for sidebar in [false, true] {
                     if sidebar
@@ -874,6 +940,92 @@ mod tests {
             previous = found;
         }
     }
+    #[test]
+    fn grid_regions_linearize_in_declared_order_without_dropping_slots() {
+        use crate::proto::{DesignProvenance, GridLayout, Region, RegionRole};
+        let placed = |id: &str, position, region: &str| Slot {
+            placement: Some(Placement {
+                region: region.into(),
+                ..Default::default()
+            }),
+            ..slot(id, position)
+        };
+        let region = |id: &str, label: &str, role: RegionRole| Region {
+            id: id.into(),
+            label: label.into(),
+            role: role as i32,
+            ..Default::default()
+        };
+        let mut view = ViewDescriptor {
+            id: "grid".into(),
+            title: "Grid".into(),
+            layout: Some(proto::Layout {
+                mode: Some(layout::Mode::Grid(GridLayout {
+                    columns: 3,
+                    regions: vec![
+                        region("rail", "", RegionRole::Supporting),
+                        region("main", "Main area", RegionRole::Main),
+                        region("vacant", "Vacant", RegionRole::Unspecified),
+                        region("main", "Duplicate", RegionRole::Unspecified),
+                    ],
+                    ..Default::default()
+                })),
+            }),
+            slots: vec![
+                placed("early-main", 1, "main"),
+                placed("late-rail", 9, "rail"),
+                placed("stray", 0, "undeclared"),
+                slot("unplaced", 5),
+            ],
+            provenance: Some(DesignProvenance {
+                source_kind: "design-tool".into(),
+                file_key: "secret-file-key".into(),
+                node_id: "node-1".into(),
+                version: "rev-2".into(),
+            }),
+            ..Default::default()
+        };
+        let text = static_view_text(&view).unwrap();
+        let at = |needle: &str| {
+            text.find(needle)
+                .unwrap_or_else(|| panic!("missing {needle}:\n{text}"))
+        };
+        // Region order beats position; an unlabeled region falls back to its id.
+        assert!(at("Region: rail [rail]") < at("Section: late-rail"));
+        assert!(at("Section: late-rail") < at("Region: Main area [main]"));
+        // Undeclared and unplaced slots join MAIN in baseline order.
+        assert!(at("Region: Main area [main]") < at("Section: stray"));
+        assert!(at("Section: stray") < at("Section: early-main"));
+        assert!(at("Section: early-main") < at("Section: unplaced"));
+        for hidden in [
+            "Vacant",
+            "Duplicate",
+            "design-tool",
+            "secret-file-key",
+            "node-1",
+            "rev-2",
+        ] {
+            assert!(!text.contains(hidden), "{hidden} leaked:\n{text}");
+        }
+        // Provenance is passive: removing it changes nothing.
+        view.provenance = None;
+        assert_eq!(static_view_text(&view).unwrap(), text);
+        // No MAIN region: the first region takes unassigned slots.
+        if let Some(layout::Mode::Grid(grid)) = &mut view.layout.as_mut().unwrap().mode {
+            grid.regions[1].role = RegionRole::Unspecified as i32;
+        }
+        let text = static_view_text(&view).unwrap();
+        assert!(text.find("Section: stray").unwrap() < text.find("Region: Main area").unwrap());
+        // No regions at all: a position-ordered stack with no region headings.
+        if let Some(layout::Mode::Grid(grid)) = &mut view.layout.as_mut().unwrap().mode {
+            grid.regions.clear();
+        }
+        let text = static_view_text(&view).unwrap();
+        assert!(!text.contains("Region:"));
+        assert!(text.find("Section: stray").unwrap() < text.find("Section: early-main").unwrap());
+        assert!(text.find("Section: unplaced").unwrap() < text.find("Section: late-rail").unwrap());
+    }
+
     #[test]
     fn sidebar_order_nested_precedence_and_closed_gates_are_explicit() {
         let mut side = slot("side", -5);
