@@ -59,6 +59,7 @@ The package SHALL provide server render functions that return markup for a panel
 - **THEN** titles, fetched rows, and record fields SHALL be visible
 - **AND** links SHALL be navigable
 - **AND** every control that needs script SHALL be disabled
+- **AND** selectable table rows SHALL NOT be focusable or carry `aria-selected`
 - **AND** layout shadow roots SHALL be attached by the parser
 
 #### Scenario: Script loads after a server render

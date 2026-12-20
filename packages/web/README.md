@@ -157,7 +157,9 @@ The page is usable with script disabled: populate calls run through the
 server's invoker so rows and record fields are in the markup, links are real
 anchors, layouts arrive as declarative shadow DOM, and the theme is an inline
 style. Buttons need script in every shape, so they are emitted `disabled`
-rather than left to do nothing. A terminal or stream emits its placeholder, and
+rather than left to do nothing. Selectable table rows are emitted without
+`tabindex` or `aria-selected`, so keyboard users do not tab onto rows that
+cannot be selected yet. A terminal or stream emits its placeholder, and
 a tabbed view emits every tab's section in order.
 
 When script loads and a host is attached, each element renders again from its

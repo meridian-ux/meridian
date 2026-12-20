@@ -208,6 +208,8 @@ describe("upgrade after a server render", () => {
     document.querySelector<MHost>("m-host")!.host = options();
     await element.rendered;
     expect(element.state).toBe("ready");
+    // The live render puts selectable rows back in the tab order.
+    expect(element.querySelectorAll("tbody tr[tabindex][aria-selected]")).toHaveLength(2);
     expect(element.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(element.querySelectorAll("button:not([disabled])").length).toBeGreaterThan(0);
   });

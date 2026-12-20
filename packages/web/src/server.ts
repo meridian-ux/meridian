@@ -63,11 +63,16 @@ function requireDocument(): Document {
 
 // A button is wired by script in every shape, so without script it does
 // nothing. Emitting it disabled keeps the page honest until the element
-// upgrades and draws live controls in its place.
+// upgrades and draws live controls in its place. Selecting a table row needs
+// script too, so selectable rows leave the tab order and drop aria-selected.
 function finishStatic(root: HTMLElement): void {
   for (const control of root.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
     'button, input[type="button"], input[type="submit"], input[type="reset"]',
   )) control.setAttribute("disabled", "");
+  for (const row of root.querySelectorAll("tr[tabindex], tr[aria-selected]")) {
+    row.removeAttribute("tabindex");
+    row.removeAttribute("aria-selected");
+  }
   for (const tag of Object.keys(LAYOUT_TEMPLATES) as Array<keyof typeof LAYOUT_TEMPLATES>) {
     for (const layout of root.querySelectorAll(tag)) {
       const template = root.ownerDocument.createElement("template");
