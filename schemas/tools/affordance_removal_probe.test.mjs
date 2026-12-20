@@ -105,6 +105,14 @@ test("rehearsal still rejects reuse of every retired name, tag and reservation",
     /retired Command.action oneof resurrected/);
 });
 
+test("rehearsal rejects a retired full name spelled as a top-level enum value", () => {
+  // enum ScratchKind { SCRATCH_KIND_UNSPECIFIED = 0; Action = 1; } declares
+  // meridian.ui.v1.Action: top-level enum values live in the package scope.
+  assert.throws(() => rehearse(image => interaction(image).enumType.push(create(EnumDescriptorProtoSchema, {
+    name: "ScratchKind", value: [{ name: "SCRATCH_KIND_UNSPECIFIED", number: 0 }, { name: "Action", number: 1 }] }))),
+  /retired full name resurrected: meridian\.ui\.v1\.Action/);
+});
+
 test("rehearsal still rejects breaking changes to the surviving contract", () => {
   const label = image => message(image, "Affordance").field.find(field => field.name === "label");
   for (const [reason, mutate] of [
