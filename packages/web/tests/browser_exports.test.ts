@@ -26,6 +26,16 @@ const REQUIRED = [
   "registerChatPanel",
   "CHAT_PANEL_CSS",
   "webComponentsRenderer",
+  "registerMeridianElements",
+  "registerPanelElements",
+  "registerLayoutElements",
+  "PANEL_TAGS",
+  "PANEL_ELEMENTS",
+  "MPanel",
+  "MView",
+  "MHost",
+  "ELEMENTS_CSS",
+  "encodeAttribute",
 ] as const;
 
 describe("the browser bundle exposes the host-facing surface", () => {
