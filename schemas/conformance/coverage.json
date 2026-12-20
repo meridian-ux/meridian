@@ -1,5 +1,5 @@
 {
-  "$schema-note": "Coverage of meridian.ui.v1.PanelDescriptor's `body` oneof, per renderer. Checked against proto/panel.proto and renderer_catalog.json by tools/check_coverage.mjs: renderer and arm sets must match exactly, every non-'renders' cell must carry a reason, and full-parity gaps or unverified cells must carry a waiver. Adding a renderer or arm without declaring its coverage fails.",
+  "$schema-note": "Coverage of meridian.ui.v1.PanelDescriptor's `body` oneof, per renderer. Checked against proto/panel.proto and renderer_catalog.json by tools/check_coverage.mjs: renderer and arm sets must match exactly, every non-'renders' cell must carry a reason, and full-parity gaps or unverified cells must carry a waiver. Adding a renderer or arm without declaring its coverage fails. The `layout` modality declares Layout.mode realization for every catalog renderer, because view layout is consumed by renderers of several modalities.",
   "statuses": {
     "renders": "The renderer draws the shape.",
     "placeholder": "The renderer draws an explanatory placeholder instead of the shape.",
@@ -132,6 +132,86 @@
         "command": { "renderers": { "launchpad": { "status": "renders" } } },
         "copy": { "renderers": { "launchpad": { "status": "renders" } } },
         "navigate": { "renderers": { "launchpad": { "status": "renders" } } }
+      }
+    },
+    "layout": {
+      "oneof": "Layout.mode",
+      "arms": {
+        "list": {
+          "renderers": {
+            "web-components": { "status": "renders" },
+            "web-react": { "status": "renders" },
+            "mui-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "html-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "shadcn-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "tui": { "status": "renders" },
+            "swiftui": { "status": "missing", "reason": "The SwiftUI preview has a panel entrypoint only. It has no ViewDescriptor composition host, so no layout arm is realized." },
+            "chat-html": { "status": "not-applicable", "reason": "The framework-free HTML tier has no interactive view host. Its bounded passive text projection keeps authored order and labels but is not an interactive layout." },
+            "chat-react": { "status": "separate-entrypoint", "reason": "BlockView delegates interactive ViewDescriptor layout to the host-supplied renderView callback. Without a callback it uses the bounded passive text projection." },
+            "playground": { "status": "separate-entrypoint", "reason": "The external development playground delegates View blocks to its composed canvas through the pinned published renderer." },
+            "launchpad": { "status": "not-applicable", "reason": "Commands route to a panel or view. The palette does not arrange views; verify the destination host instead." }
+          }
+        },
+        "stacked": {
+          "renderers": {
+            "web-components": { "status": "renders" },
+            "web-react": { "status": "renders" },
+            "mui-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "html-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "shadcn-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "tui": { "status": "renders" },
+            "swiftui": { "status": "missing", "reason": "The SwiftUI preview has a panel entrypoint only. It has no ViewDescriptor composition host, so no layout arm is realized." },
+            "chat-html": { "status": "not-applicable", "reason": "The framework-free HTML tier has no interactive view host. Its bounded passive text projection keeps authored order and labels but is not an interactive layout." },
+            "chat-react": { "status": "separate-entrypoint", "reason": "BlockView delegates interactive ViewDescriptor layout to the host-supplied renderView callback. Without a callback it uses the bounded passive text projection." },
+            "playground": { "status": "separate-entrypoint", "reason": "The external development playground delegates View blocks to its composed canvas through the pinned published renderer." },
+            "launchpad": { "status": "not-applicable", "reason": "Commands route to a panel or view. The palette does not arrange views; verify the destination host instead." }
+          }
+        },
+        "tabbed": {
+          "renderers": {
+            "web-components": { "status": "renders" },
+            "web-react": { "status": "renders" },
+            "mui-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "html-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "shadcn-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "tui": { "status": "renders" },
+            "swiftui": { "status": "missing", "reason": "The SwiftUI preview has a panel entrypoint only. It has no ViewDescriptor composition host, so no layout arm is realized." },
+            "chat-html": { "status": "not-applicable", "reason": "The framework-free HTML tier has no interactive view host. Its bounded passive text projection keeps authored order and labels but is not an interactive layout. Every tab is expanded as a labeled section." },
+            "chat-react": { "status": "separate-entrypoint", "reason": "BlockView delegates interactive ViewDescriptor layout to the host-supplied renderView callback. Without a callback it uses the bounded passive text projection." },
+            "playground": { "status": "separate-entrypoint", "reason": "The external development playground delegates View blocks to its composed canvas through the pinned published renderer." },
+            "launchpad": { "status": "not-applicable", "reason": "Commands route to a panel or view. The palette does not arrange views; verify the destination host instead." }
+          }
+        },
+        "two_column": {
+          "renderers": {
+            "web-components": { "status": "renders" },
+            "web-react": { "status": "renders" },
+            "mui-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "html-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "shadcn-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "tui": { "status": "renders", "reason": "The terminal host linearizes at every width: labeled groups in reading order, never side-by-side columns." },
+            "swiftui": { "status": "missing", "reason": "The SwiftUI preview has a panel entrypoint only. It has no ViewDescriptor composition host, so no layout arm is realized." },
+            "chat-html": { "status": "not-applicable", "reason": "The framework-free HTML tier has no interactive view host. Its bounded passive text projection keeps authored order and labels but is not an interactive layout." },
+            "chat-react": { "status": "separate-entrypoint", "reason": "BlockView delegates interactive ViewDescriptor layout to the host-supplied renderView callback. Without a callback it uses the bounded passive text projection." },
+            "playground": { "status": "separate-entrypoint", "reason": "The external development playground delegates View blocks to its composed canvas through the pinned published renderer." },
+            "launchpad": { "status": "not-applicable", "reason": "Commands route to a panel or view. The palette does not arrange views; verify the destination host instead." }
+          }
+        },
+        "grid": {
+          "renderers": {
+            "web-components": { "status": "renders" },
+            "web-react": { "status": "renders" },
+            "mui-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "html-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "shadcn-kit": { "status": "renders", "reason": "Layout is realized by the shared React composition tier (web-react view_renderer.tsx); the kit supplies the panels and controls inside it. Verified per kit by the shared layout corpus and the real-browser layout proof." },
+            "tui": { "status": "renders", "reason": "The terminal host linearizes at every width: labeled groups in reading order, never side-by-side columns. Each region is a labeled group in declared order; column tracks and inner tile grids are not drawn." },
+            "swiftui": { "status": "missing", "reason": "The SwiftUI preview has a panel entrypoint only. It has no ViewDescriptor composition host, so no layout arm is realized." },
+            "chat-html": { "status": "not-applicable", "reason": "The framework-free HTML tier has no interactive view host. Its bounded passive text projection keeps authored order and labels but is not an interactive layout. Each grid region is listed as a labeled group in declared order." },
+            "chat-react": { "status": "separate-entrypoint", "reason": "BlockView delegates interactive ViewDescriptor layout to the host-supplied renderView callback. Without a callback it uses the bounded passive text projection." },
+            "playground": { "status": "unverified", "reason": "The external development playground pins a published renderer that predates the grid arm; a reader without the arm draws a position-ordered stack. Not verified in this repository." },
+            "launchpad": { "status": "not-applicable", "reason": "Commands route to a panel or view. The palette does not arrange views; verify the destination host instead." }
+          }
+        }
       }
     }
   },

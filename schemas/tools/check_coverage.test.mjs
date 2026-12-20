@@ -171,6 +171,38 @@ test("adding a conversation renderer without rows fails", () => {
   assert.ok(errors.some((error) => /conversation\.markdown: no entry for renderer "new-chat"/.test(error)));
 });
 
+test("every catalog renderer declares every Layout.mode arm", () => {
+  const manifest = realManifest(), catalog = realCatalog();
+  const arms = parseScopedOneofArms(readFileSync(join(ROOT, "proto/interaction.proto"), "utf8"), "Layout.mode");
+  assert.deepEqual(arms.map(arm => [arm.name, arm.number]), [["list", 1], ["stacked", 2], ["tabbed", 3], ["two_column", 4], ["grid", 6]]);
+  assert.deepEqual(Object.keys(manifest.modalities.layout.arms), arms.map(arm => arm.name));
+  // Layout is a shared contract: every renderer in the catalog owes a cell.
+  for (const arm of Object.values(manifest.modalities.layout.arms)) {
+    assert.deepEqual(Object.keys(arm.renderers).sort(), catalog.renderers.map(entry => entry.id).sort());
+  }
+  // The reference browser and terminal renderers realize the grid arm.
+  for (const id of ["web-components", "web-react", "tui"]) assert.equal(manifest.modalities.layout.arms.grid.renderers[id].status, "renders");
+  assert.deepEqual(checkModalities(manifest, catalog), []);
+});
+
+test("a layout arm or a renderer without a layout cell fails", () => {
+  const manifest = realManifest();
+  delete manifest.modalities.layout.arms.grid;
+  assert.ok(checkModalities(manifest, realCatalog()).some(error => /layout\.grid: proto arm has no declared coverage/.test(error)));
+
+  const catalog = realCatalog();
+  catalog.renderers.push({ id: "new-native", modality: "panel", status: "development" });
+  assert.ok(checkModalities(realManifest(), catalog).some(error => /layout\.grid: no entry for renderer "new-native"/.test(error)));
+
+  const unexplained = realManifest();
+  delete unexplained.modalities.layout.arms.grid.renderers.swiftui.reason;
+  assert.ok(checkModalities(unexplained, realCatalog()).some(error => /layout\.grid\.swiftui: status "missing" needs a reason/.test(error)));
+
+  const narrowed = realCatalog();
+  narrowed.modalities.layout.renderers = ["panel"];
+  assert.ok(checkModalities(realManifest(), narrowed).some(error => /layout\.grid: unknown renderer "launchpad"/.test(error)));
+});
+
 test("a modality gap without a reason fails", () => {
   const manifest = realManifest();
   delete manifest.modalities.conversation.arms.view.renderers["chat-html"].reason;
