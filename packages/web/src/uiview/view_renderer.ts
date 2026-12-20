@@ -1,7 +1,8 @@
 // renderView — the composition/layout tier for the web-components renderer.
 //
 // Arranges a meridian.ui.v1 ViewDescriptor's slots per its Layout (list /
-// stacked / tabbed / two-column) and delegates each slot's panel to renderPanel.
+// stacked / tabbed / two-column / grid) and delegates each slot's panel to
+// renderPanel.
 // The imperative-DOM counterpart of meridian-web-react's ViewRenderer: the
 // layout is renderer-owned; the panels come from renderPanel.
 
@@ -13,7 +14,10 @@ import type {
 } from "@meridian-ux/proto-ts/proto/view_pb.js";
 import {
   createAdmissionGate,
+  gridRegionRoleToken,
   normalizeViewActions,
+  resolveGridLayout,
+  type GridBySizeClass,
 } from "@meridian-ux/schemas/uiview";
 
 import { disposePanel, plainValue, renderPanel } from "./renderer.js";
@@ -232,6 +236,46 @@ async function renderViewTree(opts: RenderViewOptions, budget: { used: number },
         for (const [index, tab] of [...tabs.children].entries()) (tab as HTMLElement).tabIndex = index === selected ? 0 : -1;
     });
     await activate(0, false);
+    return;
+  }
+
+  // Grid: named regions in declared reading order. This sets only track COUNTS
+  // as custom properties; the stylesheet owns the size-class breakpoints, so the
+  // DOM (and therefore reading and focus order) is identical at every width. A
+  // grid with no regions falls through to the stack below.
+  const grid = mode?.case === "grid" ? resolveGridLayout(mode.value, slots) : undefined;
+  if (grid) {
+    const sizeClasses = (element: HTMLElement, name: string, values: GridBySizeClass) => {
+      for (const key of ["compact", "medium", "expanded"] as const) element.style.setProperty(`${name}-${key}`, String(values[key]));
+    };
+    container.classList.add("meridian-uiview-grid-scope");
+    const tracks = document.createElement("div");
+    tracks.className = "meridian-uiview-grid";
+    sizeClasses(tracks, "--mer-grid-columns", grid.columns);
+    container.appendChild(tracks);
+    for (const { region, span, columns, slots: members } of grid.regions) {
+      const role = gridRegionRoleToken(region.role);
+      // A named <section> is a region landmark; an unnamed group stays a <div>.
+      const group = document.createElement(role === "navigation" ? "nav" : role === "supporting" ? "aside" : region.label ? "section" : "div");
+      group.className = "meridian-uiview-region";
+      group.dataset.region = region.id;
+      if (role) group.dataset.regionRole = role;
+      if (region.label) group.setAttribute("aria-label", region.label);
+      sizeClasses(group, "--mer-region-span", span);
+      const body = document.createElement("div");
+      body.className = "meridian-uiview-region-body";
+      // Tiles reach their full count only in a roomy region; two-up in between.
+      body.style.setProperty("--mer-region-columns-medium", String(Math.min(columns, 2)));
+      body.style.setProperty("--mer-region-columns-expanded", String(columns));
+      group.appendChild(body);
+      tracks.appendChild(group);
+      for (const member of members) {
+        const section = await renderSlot(body, member.slot, opts, session);
+        if (!session.active) return;
+        section.style.setProperty("--mer-tile-span-medium", String(Math.min(member.span, 2)));
+        section.style.setProperty("--mer-tile-span-expanded", String(member.span));
+      }
+    }
     return;
   }
 
