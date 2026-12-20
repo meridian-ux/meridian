@@ -11,7 +11,7 @@ The consumer rehearsal SHALL admit the current full-module descriptor image usin
 
 #### Scenario: A retired name is reused
 
-- **WHEN** current source declares a retired full name under any declaration kind, reuses a retired field name or tag, drops a retirement reservation, or restores the retired `Command.action` oneof
+- **WHEN** current source declares a retired full name under any declaration kind, including a value of a top-level enum or a top-level extension, reuses a retired field name or tag, drops a retirement reservation, or restores the retired `Command.action` oneof
 - **THEN** the rehearsal SHALL fail before any consumer check runs
 
 #### Scenario: The surviving contract is broken

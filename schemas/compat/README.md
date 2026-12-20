@@ -125,7 +125,8 @@ node schemas/tools/compatibility_line.mjs --line v1-maintenance-proposal --image
 This policy requires a major-1 version from the real `MODULE.bazel` module
 block, verifies the unchanged removal-reference digest and transformation,
 retains all nine retired field names/tags as reservations, forbids resurrection
-of the four retired full names under any declaration kind, and keeps the
+of the four retired full names under any package-scope declaration kind
+(including top-level enum values and extensions), and keeps the
 retired Command.action oneof absent. It then requires FILE compatibility with
 the frozen removal reference. FILE-compatible additions may pass; changing or
 deleting the surviving contract still fails. Retirement checks are necessary
@@ -159,9 +160,12 @@ The rehearsal still guarantees, on every run:
 - Both frozen references are byte-identical to their pinned SHA-256 digests,
   and the removal reference is still the exact reviewed transformation of the
   additive one. Neither file nor digest changed with this policy.
-- The four retired full names (`Action`, `RowAction`, `OpenPanel`,
-  `AffordanceStyle`) are absent under any declaration kind, all nine retired
-  field names and tags are unused and reserved, and `Command.action` is absent.
+- The four retired full names (`meridian.ui.v1.Action`, `RowAction`,
+  `OpenPanel`, `AffordanceStyle`) are absent under any declaration kind that
+  takes a package-scope name: a top-level message, enum, service or extension,
+  or a value of a top-level enum (proto scoping puts those values beside their
+  enum). All nine retired field names and tags are unused and reserved, and
+  `Command.action` is absent.
 - The current image is FILE-compatible with the frozen removal reference:
   deleting, renumbering, retyping or moving a surviving declaration fails.
 - The maintained 0.x and pre-removal additive references both still reject the
