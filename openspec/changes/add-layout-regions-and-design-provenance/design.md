@@ -84,7 +84,7 @@ message DesignProvenance {
 
 `source_kind` is an open string, not an enum, so a new design tool needs no schema change and the schema names no vendor. There is no URL field: building a link is the host's job, and a URL on the wire would be a navigation target that rendering must not follow. Renderers ignore the message. It changes no layout, admission, request or visible text.
 
-`PanelDescriptor.provenance` takes tag 100 so it stays clear of the `body` oneof's contiguous arm range.
+`PanelDescriptor.provenance` takes tag 50 so it stays clear of the `body` oneof's contiguous arm range. Tag 100 is reserved for the same reason as `Layout` tag 5: renderer conformance tests send it as the unknown-body-arm probe.
 
 ### Coverage
 

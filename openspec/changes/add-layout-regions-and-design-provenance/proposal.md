@@ -10,7 +10,7 @@ Descriptors also carry no pointer back to the design they were built from. A rev
 - Add `DesignProvenance` (source kind, file key, node ID, optional version) as an optional field on `ViewDescriptor` and `PanelDescriptor`.
 - Keep the semantic/style separation: the wire carries track counts, spans, roles and size classes. It carries no pixels, breakpoints, gaps, colors or fonts. Renderers and themes own those.
 - Declare layout realization per renderer in `conformance/coverage.json` and have the coverage and renderer-catalog gates check it against `Layout.mode`.
-- All changes are wire- and JSON-additive. No tag is renumbered or reused. `Layout` tag 5 stays unassigned and becomes reserved, because the conformance corpus uses it as its unknown-arm probe.
+- All changes are wire- and JSON-additive. No tag is renumbered or reused. `Layout` tag 5 and `PanelDescriptor` tag 100 stay unassigned and become reserved, because conformance tests use them as unknown-arm probes.
 
 ## Capabilities
 

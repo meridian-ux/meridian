@@ -2079,6 +2079,7 @@ fn unknown_future_oneof_arm_degrades_to_visible_fallback() {
         panel_id: "future-panel".into(),
         title: "Future panel".into(),
         body: None,
+        ..Default::default()
     }
     .encode_to_vec();
     bytes.extend_from_slice(&[0xa2, 0x06, 0x00]); // field 100, length-delimited, empty message
