@@ -27,7 +27,9 @@
     "navigation.test.ts",
     "prompt_response.ts",
     "prompt_response.test.ts",
-    "form_values.ts"
+    "form_values.ts",
+    "grid_layout.ts",
+    "grid_layout.test.ts"
   ],
   "exclude": []
 }

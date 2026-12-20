@@ -29,6 +29,12 @@ vitest_test(
 )
 
 vitest_test(
+    name = "grid_layout_test",
+    srcs = ["grid_layout.test.ts"],
+    deps = [":seam", "//schemas:node_modules/@bufbuild/protobuf", "//schemas:node_modules/@meridian-ux/proto-ts", "//schemas:node_modules/vitest"],
+)
+
+vitest_test(
     name = "conversation_sequence_test",
     srcs = ["conversation_sequence.test.ts"],
     deps = [":seam", "//schemas:node_modules/vitest"],
@@ -95,6 +101,7 @@ ts_project(
         "prompt_response.ts",
         "prompt_template.ts",
         "form_values.ts",
+        "grid_layout.ts",
         "stat.ts",
         "transport.ts",
         "value_display.ts",
