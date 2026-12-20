@@ -44,6 +44,28 @@ export type {
   RenderPanelOptions,
   UiviewWasm,
 } from "./uiview/renderer.js";
+// The custom elements: one per PanelDescriptor body kind, `<m-view>`, the
+// slot-only layouts and `<m-host>`. `registerMeridianElements()` defines them;
+// `mount` (above) registers the panel elements itself.
+export {
+  ELEMENTS_CSS,
+  GENERIC_PANEL_TAG,
+  LAYOUT_TEMPLATES,
+  MHost,
+  MPanel,
+  MView,
+  MeridianElement,
+  PANEL_ELEMENTS,
+  PANEL_TAGS,
+  decodeAttribute,
+  encodeAttribute,
+  layoutTag,
+  panelTag,
+  registerLayoutElements,
+  registerMeridianElements,
+  registerPanelElements,
+} from "./elements/index.js";
+export type { ElementHost, ElementState, LayoutTag, PanelBody } from "./elements/index.js";
 // The composition/layout tier: renders a ViewDescriptor (layout of panels).
 export { disposeView, renderView } from "./uiview/view_renderer.js";
 export type { RenderViewOptions } from "./uiview/view_renderer.js";
