@@ -163,6 +163,25 @@ describe("the descriptor-passing contract", () => {
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  it("keeps one alert across repeated failed refreshes", async () => {
+    document.body.innerHTML = `<m-panel descriptor="not base64 protobuf"></m-panel>`;
+    const element = document.querySelector<MPanel>("m-panel")!;
+    element.host = host();
+    await element.rendered;
+    for (const attribute of ["still not protobuf", "%%%"]) {
+      element.setAttribute("descriptor", attribute);
+      await element.rendered;
+    }
+    expect(element.state).toBe("error");
+    // A screen reader must not meet stale errors again: one alert, the latest.
+    expect(element.querySelectorAll('[role="alert"]')).toHaveLength(1);
+
+    element.descriptor = snippetFixture;
+    await element.rendered;
+    expect(element.state).toBe("ready");
+    expect(element.querySelectorAll('[role="alert"]')).toHaveLength(0);
+  });
+
   it("coalesces property changes into one render", async () => {
     const invoke = vi.fn(async () => ({}));
     const element = document.createElement("m-table-panel") as MPanel;
