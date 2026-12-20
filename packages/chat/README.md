@@ -65,7 +65,7 @@ ordinary 82% message-bubble cap; ordinary messages keep their existing sizing.
 
 The [rich-host conformance adapter](../mui-kit/harness/conversation.tsx) and
 [real-browser test](../mui-kit/tests_browser/conversation.cjs) exercise this seam
-using local canonical HTTP/SSE fixtures, all three React kits, the fourteen shared
+using local canonical HTTP/SSE fixtures, all three React kits, the seventeen shared
 layouts, same-ID replacements, replay suppression, denied/admitted actions, and
 late-read isolation. This example's fake fixture invoker is not a production
 backend or authorization implementation. Run

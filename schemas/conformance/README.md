@@ -137,19 +137,32 @@ preview behavior remains explicitly unverified.
 
 ## Shared composed-view corpus
 
-`layout/` contains fourteen canonical `ViewDescriptor` cases, protobuf `Struct`
+`layout/` contains seventeen canonical `ViewDescriptor` cases, protobuf `Struct`
 context/response twins, and a protobuf expectation index. The in-memory authoring
 objects are validated against the committed descriptor set; no alternate layout
-schema is maintained. All four modes, stable ties, headers, advisory roles,
+schema is maintained. All five modes, stable ties, headers, advisory roles,
 unknown columns, unset/future modes, nested/repeated views, authored action labels,
 and missing/null/empty/false/zero/open selection gates are included.
+
+Three cases cover `Layout.grid`. `grid` places slots so that region order differs
+from position order, declares a MEDIUM rule, an inner tile grid and a two-track
+tile, and includes what a renderer must tolerate without losing content: a slot
+naming an undeclared region, a duplicate region id, a region with no slots, and
+a rule span for an undeclared region. It also sets `DesignProvenance` on the
+view and on one panel. `grid-nested` puts a grid inside a grid region.
+`grid-no-regions` must render as a position-ordered stack. For these cases the
+index adds `regions` (the accessible names of the drawn regions, in order) and
+`absent` (text no surface may draw: undrawn region labels and every provenance
+value). Adding these cases changed no existing case file; only the index gained
+entries.
 
 HTML, shadcn, MUI, web-components through actual WASM, and the real native ViewHost
 consume the same bytes. Tests assert slot/content ordering, manual tab activation,
 visible placeholders, read counts, and repeated raw names. Native tests run at
 80/140 columns. The hermetic `//packages/mui-kit:layout_browser_test` also consumes
-these same bytes through all four browser realizations at 320/1100px: 112 mounts
-check section geometry/reachability, labeled sidebar reflow, wrapped long tab
+these same bytes through all four browser realizations at 320/1100px: 136 mounts
+check section geometry/reachability, labeled sidebar reflow, row-major grid
+regions and tiles (one column at 320px, proportional tracks at 1100px), wrapped long tab
 labels, real keyboard activation and associations, focus/selection after resizing,
 and read counts. CI explicitly executes both this browser target and the native
 `view_composition_test`, so deleting or tagging one manual fails instead of
@@ -166,7 +179,9 @@ python3 -m unittest tools/test_layout_corpus.py
 ```
 
 The future-mode case carries unknown Layout tag5 in its binary and readable
-unknown-field projection. Only the binary is round-trip authoritative for that
+unknown-field projection. `Layout` reserves tag 5 for this probe, so no real arm
+can ever take it; `PanelDescriptor` reserves tag 100 for the equivalent
+unknown-body-arm probe used by the renderer tests. Only the binary is round-trip authoritative for that
 future arm: the current text parser cannot parse a field it does not declare.
 All other binary/text twins are checked for canonical equivalence. The updater
 rejects unexpected files without deleting them.
@@ -231,7 +246,7 @@ values or action authority.
 ## Passive conversation view projection
 
 The public HTML/React transcript defaults and native transcript share the bounded
-Rust/WASM `staticViewText` kernel. Fourteen canonical layout cases verify authored
+Rust/WASM `staticViewText` kernel. Seventeen canonical layout cases verify authored
 section order and content in both browser renderers and wire-decoded native
 ConversationEvents drawn through TestBackend. Another 427 panel fixtures exercise
 both browser projections; an actual mounted React SSE upsert replaces the old view.
@@ -241,7 +256,7 @@ actions never execute. React's rich-view callback remains authoritative when sup
 
 The separate hermetic `//packages/mui-kit:conversation_browser_test` proves the
 actual React Conversation-to-ViewRenderer callback handoff through local canonical
-HTTP/SSE fixtures. It covers all fourteen shared layouts across three kits at
+HTTP/SSE fixtures. It covers all seventeen shared layouts across three kits at
 320/1100px, plus same-ID replacement, replay suppression, mutation denial/grants,
 and late-read isolation. The test exposed shrink-to-fit transcript sizing; view
 rows now receive available width without changing primitive message bubbles.
@@ -867,9 +882,9 @@ job; its Bazel browser harness is a separate set of tests.
 
 The TUI now also has a real `ViewHost`, independently tested by
 `//crates/tui/rust/tui:view_composition_test`. Its whole-view buffers and keyboard
-tests cover all four layouts at 80/140 columns, nested/repeated raw records,
+tests cover all five layouts at 80/140 columns, nested/repeated raw records,
 gates, host-owned mutations, stream disposal, and operation-token routing. It
-also consumes all fourteen shared binary layout cases without extracting their
+also consumes all seventeen shared binary layout cases without extracting their
 panels, alongside the browser consumers' independent 320/1100px geometry proof.
 This composed-host evidence is separate from the passive transcript projection
 and the fixture-owned React rich-conversation HTTP/SSE adapter documented above.
