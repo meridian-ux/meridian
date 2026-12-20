@@ -16,6 +16,8 @@ import {
   normalizeViewActions,
 } from "@meridian-ux/schemas/uiview";
 
+import { registerLayoutElements } from "../elements/layouts.js";
+import { ensureElementStyles, layoutTag, panelTag } from "../elements/tags.js";
 import { disposePanel, plainValue, renderPanel } from "./renderer.js";
 import { buildInvocationControl } from "./invocation_control.js";
 import type { RenderPanelOptions } from "./renderer.js";
@@ -128,9 +130,13 @@ async function renderViewTree(opts: RenderViewOptions, budget: { used: number },
   const slots = sorted.filter(slot => !slot.placement?.headerRow);
   const mode = view.layout?.mode;
 
-  const container = document.createElement("div");
+  // The layout is a slot-only custom element: sections stay in the light DOM
+  // and the element's shadow template arranges them.
+  registerLayoutElements();
+  const container = document.createElement(layoutTag(mode?.case));
   container.className = "meridian-uiview-view-body";
   root.appendChild(container);
+  ensureElementStyles(container);
 
   if (mode?.case === "twoColumn") {
     container.classList.add("meridian-uiview-two-column");
@@ -139,6 +145,7 @@ async function renderViewTree(opts: RenderViewOptions, budget: { used: number },
     const side = document.createElement("aside");
     side.className = "meridian-uiview-col-sidebar";
     side.setAttribute("aria-label", "Sidebar");
+    side.slot = "sidebar";
     container.appendChild(main);
     container.appendChild(side);
     for (const slot of slots) {
@@ -160,12 +167,29 @@ async function renderViewTree(opts: RenderViewOptions, budget: { used: number },
       (a, b) => (a.placement?.tabPosition || 0) - (b.placement?.tabPosition || 0),
     );
     if (!ordered.length) return;
+    if (opts.static) {
+      // No script will switch tabs, so every tab's section is drawn in order
+      // under its tab label.
+      for (const slot of ordered) {
+        const section = await renderSlot(container, slot, opts, session);
+        if (!session.active) return;
+        section.dataset.tabLabel = slot.placement!.tabLabel;
+        if (!section.querySelector(":scope > .meridian-uiview-slot-title")) {
+          const heading = document.createElement("h3");
+          heading.className = "meridian-uiview-slot-title";
+          heading.textContent = slot.placement!.tabLabel;
+          section.prepend(heading);
+        }
+      }
+      return;
+    }
     const id = `meridian-view-${++nextViewId}`;
     const tabSections: HTMLElement[] = [];
     const tabs = document.createElement("div");
     tabs.className = "meridian-uiview-tablist";
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", `${view.title || view.id || "View"} sections`);
+    tabs.slot = "tabs";
     container.appendChild(tabs);
 
     let selected = -1;
@@ -193,6 +217,7 @@ async function renderViewTree(opts: RenderViewOptions, budget: { used: number },
       const section = document.createElement("div");
       container.appendChild(section);
       section.classList.add("meridian-uiview-tabpanel");
+      section.slot = "panels";
       section.setAttribute("role", "tabpanel");
       section.id = `${id}-panel-${index}`;
       section.setAttribute("aria-labelledby", `${id}-tab-${index}`);
@@ -334,7 +359,10 @@ async function renderSlot(
   }
 
   if (!slot.subView && panel) {
-    const panelRoot = document.createElement("div");
+    // The panel's own element is the render root. `managed` leaves rendering
+    // and teardown to this view, whether or not the element is registered.
+    const panelRoot = document.createElement(panelTag(panel.body.case));
+    panelRoot.setAttribute("managed", "");
     section.appendChild(panelRoot);
     mount.panels.add(panelRoot);
     // Forward EVERY host seam (`view` is not a panel field, so it is dropped);

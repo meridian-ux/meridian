@@ -155,6 +155,12 @@ export interface UiviewWasm {
 }
 
 export interface RenderPanelOptions {
+  /**
+   * The output will be read without script (a server render). Shapes that hold
+   * a live connection draw their placeholder instead of connecting, and a
+   * tabbed view draws every tab's section in order.
+   */
+  static?: boolean;
   /** Owned ambient row supplied by a repeated sub-view. No-populate record,
    * table, and form shapes read this without inventing a fetch. */
   record?: Record<string, unknown>;
@@ -444,6 +450,12 @@ export async function renderPanel(opts: RenderPanelOptions): Promise<void> {
     const slot = document.createElement("div");
     slot.className = "meridian-uiview-body";
     root.appendChild(slot);
+    if (renderOpts.static) {
+      // A terminal is a live pty session; there is nothing to show until the
+      // element upgrades and connects.
+      meta.textContent = "The terminal connects when this page becomes interactive.";
+      return;
+    }
     const handle = renderTerminalPanel(slot, {
       url: fillTemplate(spec.url, renderOpts.context),
       tool: spec.tool,

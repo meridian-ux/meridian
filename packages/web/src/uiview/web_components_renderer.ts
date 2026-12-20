@@ -2,9 +2,10 @@
 // adapted to the seam. It is React-free — proof the seam is not anchored to any
 // web framework.
 //
-// It speaks the canonical protobuf-es PanelDescriptor end to end: renderPanel
-// (./renderer.ts) reads typed fields off it and serializes whole messages to
-// protobuf binary for the wasm core. No JSON / snake_case DTO bridge.
+// `mount` is a thin wrapper over the panel custom elements (../elements): it
+// places the element for the descriptor's body kind in the container and
+// drives it. The element speaks the canonical protobuf-es PanelDescriptor end
+// to end through renderPanel (./renderer.ts). No JSON / snake_case DTO bridge.
 
 import type { PanelDescriptor } from "@meridian-ux/proto-ts/proto/panel_pb.js";
 import type {
@@ -13,7 +14,9 @@ import type {
   WebRenderer,
 } from "@meridian-ux/schemas/uiview";
 
-import { disposePanel, renderPanel } from "./renderer.js";
+import type { ElementHost } from "../elements/base.js";
+import { registerPanelElements, type MPanel } from "../elements/panels.js";
+import { panelTag } from "../elements/tags.js";
 import type { UiviewWasm } from "./renderer.js";
 
 const EMPTY_CONTEXT: RenderContext = {
@@ -25,50 +28,52 @@ const EMPTY_CONTEXT: RenderContext = {
 
 /**
  * The reference {@link WebRenderer}. The host supplies the initialized wasm
- * bindings (it calls the uiview wasm `init()` first); theme is applied
- * out-of-band today via `applyTheme` from //theme/web, so `mount` accepts but
- * does not itself bind it.
+ * bindings (it calls the uiview wasm `init()` first). A theme reaches the panel
+ * through the element tree: an enclosing `<m-theme>` (or `applyTheme` on any
+ * ancestor) sets the `--mer-*` custom properties the panel inherits, so `mount`
+ * accepts `theme` but does not bind it.
  */
 export function webComponentsRenderer(wasm: UiviewWasm): WebRenderer {
   return {
     id: "web-components",
     async mount(opts: MountOptions) {
-      const context = opts.context ?? EMPTY_CONTEXT;
+      registerPanelElements();
+      const host: ElementHost = {
+        wasm,
+        invoker: opts.invoker,
+        admission: opts.admission,
+        invocation: opts.invocation,
+        onPromptResponse: opts.onPromptResponse,
+        streamInvoker: opts.streamInvoker,
+        context: opts.context ?? EMPTY_CONTEXT,
+        // Adhoc factories from the seam registry are (container, descriptor)
+        // over the canonical descriptor — exactly what renderPanel hands them.
+        adhocFactories: opts.adhoc as ElementHost["adhocFactories"],
+        renderIcon: opts.renderIcon as ElementHost["renderIcon"],
+        resolveHref: opts.resolveHref as ElementHost["resolveHref"],
+        renderGrammar: opts.renderGrammar as ElementHost["renderGrammar"],
+      };
 
-      // Adhoc factories from the seam registry are (container, descriptor) over
-      // the canonical descriptor — exactly what renderPanel hands them.
-      const adhocFactories = opts.adhoc as
-        | Record<string, (root: HTMLElement, d: PanelDescriptor) => void>
-        | undefined;
-
-      const renderIcon = opts.renderIcon as
-        | ((key: string) => HTMLElement | undefined)
-        | undefined;
-
-      const renderGrammar = opts.renderGrammar as
-        | ((o: { language: string; source: string; data?: unknown }) => HTMLElement | undefined)
-        | undefined;
-
-      const resolveHref = opts.resolveHref as
-        | ((o: { targetKind: string; id: string; row?: object }) => string | null | undefined)
-        | undefined;
-
-      const render = (descriptor: PanelDescriptor) =>
-        renderPanel({
-          wasm,
-          root: opts.container,
-          descriptor,
-          invoker: opts.invoker,
-          admission: opts.admission,
-          invocation: opts.invocation,
-          onPromptResponse: opts.onPromptResponse,
-          streamInvoker: opts.streamInvoker,
-          context,
-          adhocFactories,
-          renderIcon,
-          resolveHref,
-          renderGrammar,
-        });
+      let element: MPanel | undefined;
+      const render = (descriptor: PanelDescriptor) => {
+        const tag = panelTag(descriptor.body.case);
+        if (element?.localName !== tag) {
+          // A different body kind is a different element. Release the old
+          // one's live resources before it leaves the DOM.
+          element?.dispose();
+          element = document.createElement(tag) as MPanel;
+          // mount owns the lifecycle: the element renders when told to and is
+          // torn down by `unmount`, exactly as the container was before.
+          element.managed = true;
+          element.host = host;
+          opts.container.replaceChildren(element);
+        }
+        element.descriptor = descriptor;
+        // The container keeps the kit-neutral identity hosts already read.
+        opts.container.dataset.panel = descriptor.panelId;
+        opts.container.dataset.panelShape = descriptor.body.case || "unset";
+        return element.render();
+      };
 
       await render(opts.descriptor);
       return {
@@ -77,7 +82,8 @@ export function webComponentsRenderer(wasm: UiviewWasm): WebRenderer {
           // Release live resources (a terminal's socket, a stream's
           // subscription) BEFORE dropping the DOM — clearing innerHTML alone
           // left them running.
-          disposePanel(opts.container);
+          element?.dispose();
+          element = undefined;
           opts.container.innerHTML = "";
         },
       };
