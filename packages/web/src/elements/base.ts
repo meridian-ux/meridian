@@ -50,6 +50,8 @@ export abstract class MeridianElement extends HTMLElement {
   #host: ElementHost | undefined;
   #generation = 0;
   #settled: Promise<void> = Promise.resolve();
+  /** The one error alert this element shows; replaced, never stacked. */
+  #alert: HTMLElement | undefined;
 
   /** Host seams for this element; they win over an enclosing `<m-host>`. */
   get host(): ElementHost | undefined {
@@ -116,7 +118,11 @@ export abstract class MeridianElement extends HTMLElement {
         const error = this.ownerDocument.createElement("p");
         error.setAttribute("role", "alert");
         error.textContent = reason instanceof Error ? reason.message : String(reason);
-        this.append(error);
+        // Replace an earlier error rather than adding to it, so assistive
+        // technology announces only the current one.
+        if (this.#alert?.parentNode === this) this.#alert.replaceWith(error);
+        else this.append(error);
+        this.#alert = error;
         this.dispatchEvent(new CustomEvent("meridian-error", { bubbles: true, composed: true, detail: reason }));
       }
     });
@@ -144,6 +150,8 @@ export abstract class MeridianElement extends HTMLElement {
       return;
     }
     await draw();
+    this.#alert?.remove();
+    this.#alert = undefined;
     this.setAttribute("state", "ready");
     this.dispatchEvent(new CustomEvent("meridian-rendered", { bubbles: true, composed: true }));
   }
