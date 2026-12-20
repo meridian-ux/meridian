@@ -122,6 +122,16 @@ describe("renderPanelToString", () => {
     expect(stream.body.textContent).toMatch(/not live|unavailable|stream/i);
   });
 
+  it("leaves selectable rows out of the tab order until script loads", async () => {
+    const page = withoutScript(await renderPanelToString(tableWithActionsFixture, options()));
+    const rows = [...page.querySelectorAll("m-table-panel tbody tr")];
+    expect(rows).toHaveLength(2);
+    // Selecting a row needs script, like the buttons beside it: nothing to tab onto.
+    expect(rows.filter((row) => row.hasAttribute("tabindex") || row.hasAttribute("aria-selected"))).toEqual([]);
+    expect(page.querySelectorAll("[tabindex]:not(a)")).toHaveLength(0);
+    expect(page.querySelectorAll("button:not([disabled])")).toHaveLength(0);
+  });
+
   it("omits the descriptor on request", async () => {
     const markup = await renderPanelToString(snippetFixture, { ...options(), embedDescriptor: false });
     expect(markup).not.toContain("descriptor=");
