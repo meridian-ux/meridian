@@ -346,4 +346,14 @@ describe("<m-theme>", () => {
     expect(element.getAttribute("mode")).toBe("light");
     expect(element.querySelector("p")?.textContent).toBe("inner");
   });
+
+  it("rejects a mode other than light or dark instead of writing it into markup", () => {
+    // The mode often reaches server code untyped, from a cookie or query string.
+    const payload = 'dark"><img src=x onerror=alert(1)>';
+    expect(() => themeElementMarkup({}, payload as "dark")).toThrow(TypeError);
+    for (const mode of ["", "Dark", "auto", "light "]) expect(() => themeElementMarkup({}, mode as "dark")).toThrow(TypeError);
+    document.body.innerHTML = themeElementMarkup({}, "dark");
+    expect(document.querySelector("m-theme")!.getAttribute("mode")).toBe("dark");
+    expect(document.querySelector("img")).toBeNull();
+  });
 });
