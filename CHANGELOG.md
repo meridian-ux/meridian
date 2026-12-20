@@ -47,7 +47,20 @@ in [ROADMAP.md](ROADMAP.md).
   rendering a request form does not submit it; mutations use actual request
   views and explicit submit controls.
 
-### Additive: region grid layout and design provenance
+- Region grid layout and design provenance are wire- and JSON-additive but
+  source-breaking for generated code:
+  - Rust `layout::Mode` and `Layout` are no longer `Copy`, because the new
+    `grid` arm owns a list. Code that copied a `Layout` or `Mode` out of a
+    reference must `.clone()` it or borrow it (`as_ref()`, `&`).
+  - Exhaustive struct literals for `ViewDescriptor`, `PanelDescriptor` and
+    `Placement` need the new fields (`provenance` on the descriptors, `region`
+    and `column_span` on `Placement`) or `..Default::default()`.
+  - Exhaustive matches on `Layout.mode` need a `grid` arm or a default arm:
+    Rust `match` on `layout::Mode`, and TypeScript `switch` statements on
+    `mode.case` that end in a `never` check. Drawing `grid` as a stack keeps
+    the old behavior.
+
+### Wire-additive: region grid layout and design provenance
 
 - `Layout.mode` gains a fifth arm, `grid`: named regions in reading order on a
   relative column-track grid, per-size-class rules, an optional tile grid per
@@ -67,11 +80,8 @@ in [ROADMAP.md](ROADMAP.md).
   composed-view host and declares every layout arm `missing`.
 - `conformance/coverage.json` now declares `Layout.mode` realization for every
   catalog renderer; the coverage and renderer-catalog gates enforce it.
-- Generated-source note: Rust `layout::Mode` and `Layout` are no longer `Copy`
-  (the new arm owns a list), and exhaustive struct literals for
-  `ViewDescriptor`, `PanelDescriptor` and `Placement` need the new fields or
-  `..Default::default()`. Exhaustive matches on `Layout.mode` need a `grid` arm
-  or a default.
+- The source-breaking effects on generated code are listed with migration
+  notes under the breaking changes above.
 
 ### Contract and verification notes
 
