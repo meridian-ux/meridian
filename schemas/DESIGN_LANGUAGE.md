@@ -154,13 +154,34 @@ bullets. Grids degrade to ordered cards or text. A renderer may change spacing,
 typography, and control density, but it must not change ordering, labels, or
 the meaning of an action.
 
+`Layout.grid` names regions and counts column tracks; it never carries a length,
+breakpoint, gap, or color. `RegionRole` says what a region is for (main,
+navigation, supporting, summary) and maps to a platform landmark. `SizeClass`
+names a class of available space (compact, medium, expanded); each renderer or
+theme decides where its classes begin. Regions are declared in reading order and
+that order is the only order: responsive rules change how many tracks a region
+spans, never which region comes first, and a narrow, terminal, or static surface
+shows the regions as labeled groups in that same order.
+
 The [layout realization contract](LAYOUT_REALIZATION.md) defines `list`,
-`stacked`, `tabbed`, and `two_column` for wide/narrow browsers, terminals
+`stacked`, `tabbed`, `two_column`, and `grid` for wide/narrow browsers, terminals
 (including 80 columns), compact touch surfaces, and static conversation output.
 It separates required behavior from the current implementation audit: a panel
 fixture does not prove a composed layout. SwiftUI's local panel preview has
 initial native view-dump evidence, but general ViewDescriptor composition remains
 unverified and is not a v1 release gate under the documented preview scope.
+
+## Design provenance
+
+`DesignProvenance` on a `ViewDescriptor` or `PanelDescriptor` records where the
+surface was designed: an open `source_kind` token, a `file_key`, a `node_id`, and
+an optional `version`. It exists for review and regeneration tooling. It is
+passive: no renderer displays it, follows it, or lets it change layout,
+admission, requests, or visible text, and a descriptor renders identically with
+or without it. The kind is an open string so the schema names no design tool,
+and there is no URL field because building a link belongs to the host. Anyone
+who can read the descriptor can read these values; omit them where a file key
+must not be disclosed.
 
 ## Degradation ladders
 
@@ -246,8 +267,9 @@ existing enum's wire/JSON type.
 
 - Web: preserve slot identity and ordered groups while reflowing; tabs retain
   persistent regions and accessible selection.
-- Native/SwiftUI target: follow the [four-mode realization table](LAYOUT_REALIZATION.md),
-  including main-then-sidebar at 80 terminal columns and reachable compact tabs.
+- Native/SwiftUI target: follow the [realization table](LAYOUT_REALIZATION.md),
+  including main-then-sidebar and labeled grid regions in reading order at 80
+  terminal columns, and reachable compact tabs.
 - Conversation/static: labeled ordered sections, expanding tab contents rather
   than silently retaining only the first tab. Do not count panel-only fixtures
   as evidence that a view composition host exists.
@@ -352,13 +374,15 @@ scope requires updating its concept as well as regenerating the table.
 | `meridian.ui.v1.FormField.kind` | Typed value collection, including compound objects, arrays, and maps | Neutral control, focus, and explicit validation error roles; masked is privacy, not danger. | `input` |
 | `meridian.ui.v1.FormMode` | Read-only versus editable field presentation | No new Tone or mutation authority; disabled/read-only styles retain legible values. | `input` |
 | `meridian.ui.v1.GrammarLanguage` | Authored declarative content language | Content/foreground/code roles with authored alternatives; language is not executable host authority. | `visuals` |
-| `meridian.ui.v1.Layout.mode` | Ordered composition: list, stack, tabs, main/sidebar | Structure uses spacing/border/foreground; focused or selected controls retain their own roles. | `layout` |
+| `meridian.ui.v1.Layout.mode` | Ordered composition: list, stack, tabs, main/sidebar, named-region grid | Structure uses spacing/border/foreground; focused or selected controls retain their own roles. | `layout` |
 | `meridian.ui.v1.MediaKind` | Time-based or still medium | Neutral player/content roles, readable caption/alternative, and explicit unavailable feedback. | `visuals` |
 | `meridian.ui.v1.NavNode.target` | Addressable navigation leaf, distinct from expandable group | Foreground/accent/focus for current/reachable destination; unresolved destination remains labeled. | `collections` |
 | `meridian.ui.v1.PaginationMode` | Complete client set versus offset/cursor retrieval | Neutral rows, continuation metadata, and focus/error roles; paging adds no domain Tone. | `collections` |
 | `meridian.ui.v1.PanelDescriptor.body` | Semantic panel shape dispatched through a renderer seam | The selected arm owns value/state/action roles; fallback retains a readable title and reason. | `panels` |
 | `meridian.ui.v1.PrincipalDisplay` | Person/agent label with optional email context | Foreground label, muted supporting email/title, optional host-owned link emphasis. | `values` |
+| `meridian.ui.v1.RegionRole` | What a grid region is for: main, navigation, supporting, summary | Structural foreground/border roles only; a role is a landmark, not a priority, Tone, or position. | `layout` |
 | `meridian.ui.v1.RepeatedField.element` | Positional scalar or object row in a typed collection | Neutral/focus/error roles; scalar IDs are positional, object child IDs identify properties. | `input` |
+| `meridian.ui.v1.SizeClass` | Class of available space a responsive rule applies to: compact, medium, expanded | No color role. Each renderer or theme owns where a class begins; the wire carries no length. | `layout` |
 | `meridian.ui.v1.Status.State` | Transient idle, thinking, or working phase | Activity may use info/accent and readable detail; idle is not proof of success. | `conversation` |
 | `meridian.ui.v1.TemporalDisplay` | Absolute versus relative time reading | Foreground label with supporting title where available; relative wording is not urgency Tone. | `values` |
 | `meridian.ui.v1.TemporalPrecision` | Declared calendar/time granularity | No intrinsic Tone; preserve meaningful precision rather than invent seconds or a time zone. | `values` |
@@ -403,13 +427,15 @@ Generated from the current compiled proto sources; numbers are wire identities, 
 | [`meridian.ui.v1.FormField.kind`](proto/form.proto) | oneof | `integer=4`, `text=5`, `enum_selection=6`, `masked=7`, `boolean=9`, `number=10`, `nested=11`, `repeated=12`, `key_value_map=14` |
 | [`meridian.ui.v1.FormMode`](proto/interaction.proto) | enum | `FORM_MODE_UNSPECIFIED=0`, `FORM_MODE_READONLY=1`, `FORM_MODE_EDIT=2` |
 | [`meridian.ui.v1.GrammarLanguage`](proto/grammar.proto) | enum | `GRAMMAR_LANGUAGE_UNSPECIFIED=0`, `GRAMMAR_LANGUAGE_MARKDOWN=1`, `GRAMMAR_LANGUAGE_MERMAID=2`, `GRAMMAR_LANGUAGE_PLANTUML=3`, `GRAMMAR_LANGUAGE_GRAPHVIZ=4`, `GRAMMAR_LANGUAGE_VEGA_LITE=5`, `GRAMMAR_LANGUAGE_VEGA=6` |
-| [`meridian.ui.v1.Layout.mode`](proto/interaction.proto) | oneof | `list=1`, `stacked=2`, `tabbed=3`, `two_column=4` |
+| [`meridian.ui.v1.Layout.mode`](proto/interaction.proto) | oneof | `list=1`, `stacked=2`, `tabbed=3`, `two_column=4`, `grid=6` |
 | [`meridian.ui.v1.MediaKind`](proto/media.proto) | enum | `MEDIA_KIND_UNSPECIFIED=0`, `MEDIA_KIND_VIDEO=1`, `MEDIA_KIND_AUDIO=2`, `MEDIA_KIND_IMAGE=3` |
 | [`meridian.ui.v1.NavNode.target`](proto/nav_tree.proto) | oneof | `panel_id=4`, `view_id=5`, `route=9` |
 | [`meridian.ui.v1.PaginationMode`](proto/interaction.proto) | enum | `PAGINATION_MODE_UNSPECIFIED=0`, `PAGINATION_MODE_CLIENT=1`, `PAGINATION_MODE_OFFSET=2`, `PAGINATION_MODE_CURSOR=3` |
 | [`meridian.ui.v1.PanelDescriptor.body`](proto/interaction.proto) | oneof | `table=3`, `lro=4`, `adhoc=5`, `prompt=6`, `llm_prompt=7`, `gallery=8`, `form=9`, `choice=10`, `snippet=11`, `action=12`, `connect_flow=13`, `copy_value=14`, `catalog=15`, `terminal=16`, `grammar=17`, `stat=18`, `detail_header=19`, `record_card=20`, `steps=21`, `media=22`, `stream=23`, `resource_cards=24`, `chart=25` |
 | [`meridian.ui.v1.PrincipalDisplay`](proto/value.proto) | enum | `PRINCIPAL_DISPLAY_UNSPECIFIED=0`, `PRINCIPAL_DISPLAY_NAME=1`, `PRINCIPAL_DISPLAY_EMAIL=2`, `PRINCIPAL_DISPLAY_NAME_WITH_EMAIL_TITLE=3` |
+| [`meridian.ui.v1.RegionRole`](proto/interaction.proto) | enum | `REGION_ROLE_UNSPECIFIED=0`, `REGION_ROLE_MAIN=1`, `REGION_ROLE_NAVIGATION=2`, `REGION_ROLE_SUPPORTING=3`, `REGION_ROLE_SUMMARY=4` |
 | [`meridian.ui.v1.RepeatedField.element`](proto/form.proto) | oneof | `scalar=1`, `object=2` |
+| [`meridian.ui.v1.SizeClass`](proto/interaction.proto) | enum | `SIZE_CLASS_UNSPECIFIED=0`, `SIZE_CLASS_COMPACT=1`, `SIZE_CLASS_MEDIUM=2`, `SIZE_CLASS_EXPANDED=3` |
 | [`meridian.ui.v1.Status.State`](proto/conversation.proto) | enum | `STATE_UNSPECIFIED=0`, `IDLE=1`, `THINKING=2`, `WORKING=3` |
 | [`meridian.ui.v1.TemporalDisplay`](proto/value.proto) | enum | `TEMPORAL_DISPLAY_UNSPECIFIED=0`, `TEMPORAL_DISPLAY_ABSOLUTE=1`, `TEMPORAL_DISPLAY_RELATIVE=2`, `TEMPORAL_DISPLAY_RELATIVE_WITH_ABSOLUTE_TITLE=3` |
 | [`meridian.ui.v1.TemporalPrecision`](proto/value.proto) | enum | `TEMPORAL_PRECISION_UNSPECIFIED=0`, `TEMPORAL_PRECISION_DAY=1`, `TEMPORAL_PRECISION_MINUTE=2`, `TEMPORAL_PRECISION_SECOND=3` |
@@ -421,5 +447,5 @@ Generated from the current compiled proto sources; numbers are wire identities, 
 | [`meridian.ui.v1.ValueType`](proto/value.proto) | enum | `VALUE_TYPE_UNSPECIFIED=0`, `VALUE_TYPE_TEXT=1`, `VALUE_TYPE_MULTILINE_TEXT=2`, `VALUE_TYPE_INTEGER=3`, `VALUE_TYPE_DECIMAL=4`, `VALUE_TYPE_BOOLEAN=5`, `VALUE_TYPE_ENUM=6`, `VALUE_TYPE_LIST=7`, `VALUE_TYPE_DATE=8`, `VALUE_TYPE_DATE_TIME=9`, `VALUE_TYPE_TIME=10`, `VALUE_TYPE_DURATION=11`, `VALUE_TYPE_PRINCIPAL=12`, `VALUE_TYPE_EMAIL=13`, `VALUE_TYPE_URL=14`, `VALUE_TYPE_IDENTIFIER=15`, `VALUE_TYPE_MONEY=16`, `VALUE_TYPE_PERCENT=17`, `VALUE_TYPE_JSON=18` |
 | [`meridian.ui.v1.ViewKind`](proto/interaction.proto) | enum | `VIEW_KIND_UNSPECIFIED=0`, `VIEW_KIND_LIST=1`, `VIEW_KIND_DETAIL=2` |
 
-**26 enums and 10 explicit oneofs; 36 named-concept mappings.**
+**28 enums and 10 explicit oneofs; 38 named-concept mappings.**
 <!-- vocabulary:end -->
