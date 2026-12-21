@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { create, fromBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, fromJson } from "@bufbuild/protobuf";
 import { describe, expect, it, vi } from "vitest";
 import { RpcCallSchema } from "@meridian-ux/proto-ts/proto/rpc_pb.js";
 import {
@@ -93,6 +93,106 @@ describe("renderView nested composition", () => {
       expect(invoke).not.toHaveBeenCalled();
       expect(root.textContent).toContain("Choose a scope first");
       expect(root.querySelector('[data-awaiting-selection="scope"]')).not.toBeNull();
+    } finally { disposeView(root); }
+  });
+});
+
+describe("renderView grid regions", () => {
+  const grid = (provenance: boolean) => fromJson(ViewDescriptorSchema, {
+    id: "screen", title: "Screen",
+    ...(provenance ? { provenance: { sourceKind: "design-tool", fileKey: "file-key-1", nodeId: "node-9:1", version: "rev-3" } } : {}),
+    layout: { grid: { columns: 3,
+      regions: [
+        { id: "summary", label: "Summary", role: "REGION_ROLE_SUMMARY", columns: 4 },
+        { id: "nav", label: "Sections", role: "REGION_ROLE_NAVIGATION", columnSpan: 1 },
+        { id: "main", role: "REGION_ROLE_MAIN", columnSpan: 2 },
+        { id: "rail", label: "Details", role: "REGION_ROLE_SUPPORTING", columnSpan: 5 },
+        { id: "vacant", label: "Vacant" }],
+      rules: [{ sizeClass: "SIZE_CLASS_MEDIUM", columns: 2, spans: [{ region: "nav", columnSpan: 2 }] }] } },
+    slots: [
+      { id: "late", position: 9, title: "Late", placement: { region: "summary", columnSpan: 3 } },
+      { id: "early", position: 1, title: "Early", placement: { region: "rail" } },
+      { id: "links", position: 5, title: "Links", placement: { region: "nav" } },
+      { id: "stray", position: 2, title: "Stray", placement: { region: "undeclared" },
+        ...(provenance ? { panel: { panelId: "p", title: "Stray panel", provenance: { sourceKind: "design-tool", fileKey: "file-key-2" } } } : { panel: { panelId: "p", title: "Stray panel" } }) },
+      { id: "top", position: 7, title: "Top", placement: { headerRow: true, region: "rail" } }],
+  });
+  const render = async (provenance = true) => {
+    const root = document.createElement("div");
+    await renderView({ root, wasm, context, invoker: { invoke: vi.fn(async () => ({})) }, view: grid(provenance) });
+    return root;
+  };
+
+  it("draws named regions in declared order with platform landmarks", async () => {
+    const root = await render();
+    try {
+      const regions = [...root.querySelectorAll<HTMLElement>("[data-region]")];
+      expect(regions.map(region => [region.tagName, region.dataset.region, region.dataset.regionRole, region.getAttribute("aria-label")])).toEqual([
+        ["SECTION", "summary", "summary", "Summary"], ["NAV", "nav", "navigation", "Sections"],
+        ["DIV", "main", "main", null], ["ASIDE", "rail", "supporting", "Details"]]);
+      // Region order, not position order; the header-row slot stays in the header.
+      expect([...root.querySelectorAll("[data-slot]")].map(slot => slot.getAttribute("data-slot"))).toEqual(["top", "late", "links", "stray", "early"]);
+      expect(root.querySelector("header [data-slot=top]")).not.toBeNull();
+      expect(root.textContent).not.toContain("Vacant");
+    } finally { disposeView(root); }
+  });
+
+  it("names every navigation and supporting landmark, from the region id when unlabeled", async () => {
+    const root = document.createElement("div");
+    await renderView({ root, wasm, context, invoker: { invoke: vi.fn(async () => ({})) }, view: fromJson(ViewDescriptorSchema, {
+      id: "unlabeled", title: "Unlabeled",
+      layout: { grid: { columns: 3, regions: [
+        { id: "primary-nav", role: "REGION_ROLE_NAVIGATION" },
+        { id: "section-nav", role: "REGION_ROLE_NAVIGATION" },
+        { id: "main", role: "REGION_ROLE_MAIN" },
+        { id: "aside-rail", role: "REGION_ROLE_SUPPORTING" }] } },
+      slots: ["primary-nav", "section-nav", "main", "aside-rail"].map((region, position) =>
+        ({ id: `s-${region}`, position, title: region, placement: { region } })),
+    }) });
+    try {
+      // Two unnamed <nav>s would be identical landmarks to a screen reader.
+      const regions = [...root.querySelectorAll<HTMLElement>("[data-region]")];
+      expect(regions.map(region => [region.tagName, region.getAttribute("aria-label")])).toEqual([
+        ["NAV", "primary-nav"], ["NAV", "section-nav"], ["DIV", null], ["ASIDE", "aside-rail"]]);
+    } finally { disposeView(root); }
+  });
+
+  it("carries only track counts per size class, never lengths", async () => {
+    const root = await render();
+    try {
+      const vars = (element: HTMLElement, name: string) => ["compact", "medium", "expanded"].map(key => element.style.getPropertyValue(`${name}-${key}`));
+      const tracks = root.querySelector<HTMLElement>(".meridian-uiview-grid")!;
+      expect(root.querySelector(".meridian-uiview-grid-scope")).toBe(tracks.parentElement);
+      expect(vars(tracks, "--mer-grid-columns")).toEqual(["1", "2", "3"]);
+      const span = (id: string) => vars(root.querySelector<HTMLElement>(`[data-region=${id}]`)!, "--mer-region-span");
+      expect(span("summary")).toEqual(["1", "2", "3"]); // 0 means the full row
+      expect(span("nav")).toEqual(["1", "2", "1"]);     // the MEDIUM rule overrides
+      expect(span("main")).toEqual(["1", "2", "2"]);
+      expect(span("rail")).toEqual(["1", "2", "3"]);    // an oversized span clamps
+      const tiles = root.querySelector<HTMLElement>("[data-region=summary] > .meridian-uiview-region-body")!;
+      expect([tiles.style.getPropertyValue("--mer-region-columns-medium"), tiles.style.getPropertyValue("--mer-region-columns-expanded")]).toEqual(["2", "4"]);
+      const late = root.querySelector<HTMLElement>("[data-slot=late]")!;
+      expect([late.style.getPropertyValue("--mer-tile-span-medium"), late.style.getPropertyValue("--mer-tile-span-expanded")]).toEqual(["2", "3"]);
+      expect(root.innerHTML).not.toMatch(/\d(px|rem|em|%)/);
+    } finally { disposeView(root); }
+  });
+
+  it("treats design provenance as passive metadata", async () => {
+    const withProvenance = await render(true), without = await render(false);
+    try {
+      expect(withProvenance.innerHTML).toBe(without.innerHTML);
+      for (const hidden of ["design-tool", "file-key-1", "file-key-2", "node-9:1", "rev-3"]) expect(withProvenance.innerHTML).not.toContain(hidden);
+    } finally { disposeView(withProvenance); disposeView(without); }
+  });
+
+  it("draws a grid with no regions as a position-ordered stack", async () => {
+    const view = grid(false);
+    if (view.layout?.mode.case === "grid") view.layout.mode.value.regions = [];
+    const root = document.createElement("div");
+    await renderView({ root, wasm, context, invoker: { invoke: async () => ({}) }, view });
+    try {
+      expect(root.querySelector("[data-region], .meridian-uiview-grid")).toBeNull();
+      expect([...root.querySelectorAll("[data-slot]")].map(slot => slot.getAttribute("data-slot"))).toEqual(["top", "early", "stray", "links", "late"]);
     } finally { disposeView(root); }
   });
 });

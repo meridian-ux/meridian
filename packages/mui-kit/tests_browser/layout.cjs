@@ -32,9 +32,56 @@ async function geometry(page, fixture, initial = true) {
       if (innerWidth === 320) {
         if (b.top < a.bottom - 1 || Math.abs(a.left - b.left) > 1) throw new Error("Compact view does not stack main then sidebar");
       } else if (b.left < a.right - 1 || Math.abs(a.top - b.top) > 1) throw new Error("Wide view does not form usable columns");
+    } else if (fixture.regions?.length) {
+      // Region grid. Regions and their tiles may share a row, so visual order is
+      // row-major: each item starts a new row below, or continues the row to the
+      // right. The authored reading order (DOM order) must never run backwards.
+      const rowMajor = (items, what) => {
+        for (let i = 1; i < items.length; i++) {
+          const a = items[i - 1].getBoundingClientRect(), b = items[i].getBoundingClientRect();
+          const below = b.top >= a.bottom - 1, right = Math.abs(a.top - b.top) <= 1 && b.left >= a.right - 1;
+          if (!below && !right) throw new Error(`${what} order differs from reading order`);
+        }
+      };
+      const regions = [...root.querySelectorAll("[data-region]")];
+      if (JSON.stringify(regions.map(region => region.getAttribute("aria-label"))) !== JSON.stringify(fixture.regions)) throw new Error("Changed region reading order or accessible names");
+      if (regions.some(region => !["SECTION", "NAV", "ASIDE"].includes(region.tagName))) throw new Error("Named region is not a landmark group");
+      for (const grid of root.querySelectorAll(".mer-grid, .meridian-uiview-grid")) {
+        const own = [...grid.children].filter(child => child.matches("[data-region]"));
+        const outer = grid.getBoundingClientRect();
+        rowMajor(own, "Region");
+        for (const region of own) {
+          const box = region.getBoundingClientRect();
+          if (box.width <= 0 || box.left < outer.left - 1 || box.right > outer.right + 1) throw new Error(`Clipped region ${region.dataset.region}`);
+          rowMajor([...region.querySelectorAll(":scope > div > [data-slot], :scope > div > div > [data-slot]")], `Section in ${region.dataset.region}`);
+          // Compact: one column, every region the full width of its grid.
+          if (innerWidth === 320 && (Math.abs(box.left - outer.left) > 1 || Math.abs(box.right - outer.right) > 1)) throw new Error("Compact grid did not linearize to one column");
+        }
+      }
+      if (innerWidth !== 320) {
+        // Expanded: the authored tracks are real. Proportions come from spans,
+        // not from any length on the wire.
+        const box = id => root.querySelector(`[data-region="${id}"]`).getBoundingClientRect();
+        const slot = id => root.querySelector(`[data-slot="${id}"]`).getBoundingClientRect();
+        if (fixture.name === "grid") {
+          const summary = box("summary"), main = box("main"), rail = box("rail");
+          if (Math.abs(main.top - rail.top) > 1 || rail.left < main.right - 1 || main.top < summary.bottom - 1) throw new Error("Expanded grid did not place main beside the rail under the summary");
+          if (Math.abs(summary.width - (rail.right - main.left)) > 1) throw new Error("Full-row region does not span every track");
+          const gap = rail.left - main.right;
+          if (Math.abs((main.width - gap) / 2 - rail.width) > 2) throw new Error("Region spans are not proportional tracks");
+          if (Math.abs(slot("tie-b").top - slot("last").top) > 1 || slot("last").left < slot("tie-b").right - 1) throw new Error("Summary tiles did not share a row");
+          if (slot("tie-a").top < slot("stray").bottom - 1 || Math.abs(slot("tie-a").width - main.width) > 1) throw new Error("A two-track tile did not take its full row");
+        } else if (fixture.name === "grid-nested") {
+          const main = box("main"), side = box("side"), inner = box("inner-region");
+          if (Math.abs(main.top - side.top) > 1 || side.left < main.right - 1) throw new Error("Expanded nested grid lost its outer columns");
+          // The nested grid answers to the room it has, not to the viewport.
+          if (inner.left < side.left - 1 || inner.right > side.right + 1) throw new Error("Nested grid escaped its region");
+        }
+      }
     } else {
       for (let i = 1; i < slots.length; i++) if (slots[i].getBoundingClientRect().top < slots[i - 1].getBoundingClientRect().top - 1) throw new Error("Visual section order differs from reading order");
     }
+    for (const hidden of fixture.absent ?? []) if (root.outerHTML.includes(hidden)) throw new Error(`Drew passive or undrawn content: ${hidden}`);
     const header = slots.find(slot => slot.dataset.slot === "header");
     const body = slots.find(slot => slot.dataset.slot !== "header");
     if (header && body && header.getBoundingClientRect().bottom > body.getBoundingClientRect().top + 1) throw new Error("Header section is not before body");

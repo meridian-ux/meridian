@@ -40,6 +40,17 @@ export function check(catalog, coverage, { repoRoot = REPO_ROOT } = {}) {
     if (contract?.coverage !== undefined && !existsSync(join(repoRoot, contract.coverage))) {
       errors.push(`modality "${modality}" coverage file does not exist: ${contract.coverage}`);
     }
+    // A shared contract names the modalities whose renderers consume it. Each
+    // must be a real modality that owns renderers itself, never another list.
+    if (contract?.renderers !== undefined) {
+      if (!Array.isArray(contract.renderers) || contract.renderers.length === 0) {
+        errors.push(`modality "${modality}" renderers must be a non-empty list of modalities`);
+      } else for (const consumer of contract.renderers) {
+        if (consumer === modality || !Object.hasOwn(modalities, consumer) || modalities[consumer]?.renderers !== undefined) {
+          errors.push(`modality "${modality}" lists "${consumer}", which is not a modality with renderers of its own`);
+        }
+      }
+    }
   }
 
   const panelIds = new Set(Object.keys(coverage.renderers ?? {}));
@@ -81,8 +92,13 @@ export function check(catalog, coverage, { repoRoot = REPO_ROOT } = {}) {
   for (const id of catalogPanelIds) {
     if (!panelIds.has(id)) errors.push(`catalog panel renderer "${id}" is not declared by coverage.json`);
   }
-  for (const modality of Object.keys(modalities)) {
-    if (!renderers.some((entry) => entry.modality === modality)) errors.push(`modality "${modality}" has no renderer entry`);
+  for (const [modality, contract] of Object.entries(modalities)) {
+    const consumers = Array.isArray(contract?.renderers) ? contract.renderers : [modality];
+    if (!renderers.some((entry) => consumers.includes(entry.modality))) errors.push(`modality "${modality}" has no renderer entry`);
+    // Renderers belong to the modality they consume directly, not to a shared contract.
+    if (contract?.renderers !== undefined && renderers.some((entry) => entry.modality === modality)) {
+      errors.push(`modality "${modality}" is a shared contract and cannot own renderer entries`);
+    }
   }
   return errors;
 }

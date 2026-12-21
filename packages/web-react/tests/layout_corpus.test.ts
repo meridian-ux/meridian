@@ -25,6 +25,8 @@ for (const kit of [htmlKit, shadcnKit]) describe(`${kit.id} canonical whole-view
       expect(container.textContent).toContain(fixture.view.title);
       for (const text of fixture.content) expect(container.textContent).toContain(text);
       expect([...container.querySelectorAll('[data-slot]')].map(e => e.getAttribute("data-slot"))).toEqual(fixture.order);
+      if (fixture.regions) expect([...container.querySelectorAll("[data-region]")].map(e => e.getAttribute("aria-label"))).toEqual(fixture.regions);
+      for (const hidden of fixture.absent ?? []) expect(container.innerHTML).not.toContain(hidden);
       const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
       expect(tabs.map(tab => tab.textContent)).toEqual(fixture.tabs);
       if (tabs.length) {

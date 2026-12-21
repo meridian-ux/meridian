@@ -28,4 +28,6 @@ export * from "./affordance_predicate.js";
 export * from "./action_normalization.js";
 export * from "./invocation.js";
 export * from "./conversation_sequence.js";
+// Shared `Layout.grid` region grouping and size-class resolution.
+export * from "./grid_layout.js";
 export { formatLroMetadata, staticViewText } from "./core_runtime.js";

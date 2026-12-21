@@ -338,6 +338,34 @@ message PanelDescriptor {
     // tabular/text representation when no chart capability is available.
     ChartPanel chart = 25;
   }
+  // Where this panel was designed. Passive authoring metadata: renderers never
+  // display or follow it. Tag 50 stays clear of the `body` arm range.
+  DesignProvenance provenance = 50 [(google.api.field_behavior) = OPTIONAL];
+  // Never assign tag 100. Renderer conformance tests send it as an empty
+  // message to prove that an unknown future body arm is handled.
+  reserved 100;
+}
+
+// A pointer from a view or panel back to the design it was built from, for
+// review and regeneration tooling. Deliberately tool-neutral: the source kind
+// is an open token, and there is no URL (building a link is the host's job).
+//
+// Passive by contract. A renderer must not display it, dereference it, or let
+// it change layout, admission, requests or visible text. Anyone who can read
+// the descriptor can read these values, so omit it where a file key must not
+// be disclosed.
+message DesignProvenance {
+  // The kind of design source, as a lowercase token (e.g. "figma", "penpot",
+  // "sketch"). An open vocabulary: consumers treat an unrecognized kind as
+  // opaque rather than rejecting the descriptor.
+  string source_kind = 1 [(google.api.field_behavior) = REQUIRED];
+  // The source's identifier for the design file or document.
+  string file_key = 2 [(google.api.field_behavior) = REQUIRED];
+  // The source's identifier for the frame, component or node within the file.
+  string node_id = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Optional version or revision label of the file the descriptor was built
+  // from, so tooling can tell when the design has moved on.
+  string version = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The header of a DETAIL view. Renders the record's title prominently, an
@@ -644,6 +672,9 @@ message ViewDescriptor {
   // renderer fetches the right record. Empty on LIST / non-entity views.
   string subject_id = 9 [(google.api.field_behavior) = OPTIONAL];
   AffordanceCollection affordances = 10;
+  // Where this view was designed. Passive authoring metadata; see
+  // DesignProvenance.
+  DesignProvenance provenance = 11 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The kind of view.
@@ -659,6 +690,9 @@ enum ViewKind {
 // layout mode; each arm is a message so it can carry arm-specific options
 // later without polluting Slot.
 message Layout {
+  // Never assign tag 5. The conformance corpus sends it as an empty message to
+  // prove that an unknown future arm degrades to a position-ordered stack.
+  reserved 5;
   oneof mode {
     // One content slot (a simple list page).
     ListLayout list = 1;
@@ -668,7 +702,11 @@ message Layout {
     TabbedLayout tabbed = 3;
     // Two columns: main + sidebar (see Placement.column).
     TwoColumnLayout two_column = 4;
-    // grid / master_detail: future, promoted via the corpus/crank ratchet.
+    // Named regions on a relative column-track grid, with per-size-class
+    // rules (see Placement.region). A reader without this arm draws a
+    // position-ordered stack.
+    GridLayout grid = 6;
+    // master_detail: future, promoted via the corpus/crank ratchet.
   }
 }
 
@@ -676,6 +714,97 @@ message ListLayout {}
 message StackedLayout {}
 message TabbedLayout {}
 message TwoColumnLayout {}
+
+// Named regions arranged on a relative column-track grid.
+//
+// Semantic, not stylistic: the wire carries track COUNTS, spans, roles and size
+// classes. It carries no lengths, breakpoints, gaps or colors; the renderer and
+// Theme own those. Regions auto-flow in declared order, each taking its span
+// and wrapping to a new row when the row is full. There are no row or cell
+// coordinates, so the declared order is the only order: it is the reading and
+// focus order on a wide surface and the linearization on a narrow, terminal or
+// static one. Responsive rules never reorder or drop a region.
+//
+// Nesting is `Slot.sub_view`: a slot in a region may hold a whole view with its
+// own layout (including another grid), under the existing depth limits.
+message GridLayout {
+  // Regions in reading order. A duplicate id keeps the first declaration. A
+  // region with no slots is not drawn. No regions ⇒ a position-ordered stack.
+  repeated Region regions = 1 [(google.api.field_behavior) = REQUIRED];
+  // Equal column tracks at the widest size class. 0 ⇒ 1. Renderers clamp to
+  // what they can keep legible (the reference renderers cap at 12).
+  uint32 columns = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Per-size-class overrides. The first rule for a size class wins. With no
+  // rule, COMPACT resolves to one column and MEDIUM / EXPANDED resolve to
+  // `columns` and each region's own `column_span`.
+  repeated ResponsiveRule rules = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// One named region of a GridLayout.
+message Region {
+  // Stable id, referenced by Placement.region and RegionSpan.region.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Resolved copy naming the region: its accessible name on every surface,
+  // and its visible heading on text surfaces (terminal, static transcript).
+  // Empty ⇒ the id stands in on text surfaces and as the accessible name of a
+  // NAVIGATION or SUPPORTING region (always a landmark); any other region is
+  // an unnamed group. Set it on NAVIGATION and SUPPORTING regions.
+  string label = 2 [(google.api.field_behavior) = OPTIONAL];
+  // What the region is for. Renderers map it to a platform landmark.
+  RegionRole role = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Column tracks this region spans. 0 ⇒ the full row. Clamped to the
+  // resolved column count.
+  uint32 column_span = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Equal tracks for the slots INSIDE this region (a tile grid). 0 or 1 ⇒ the
+  // slots stack. A slot takes Placement.column_span of them. Applies only
+  // where the surface keeps the tiles legible; otherwise the slots stack.
+  uint32 columns = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// What a region is for. Meaning, not position or appearance.
+enum RegionRole {
+  // A generic group.
+  REGION_ROLE_UNSPECIFIED = 0;
+  // The view's primary content. Also where a slot naming no region is drawn.
+  REGION_ROLE_MAIN = 1;
+  // Navigation within the view.
+  REGION_ROLE_NAVIGATION = 2;
+  // Content that supports the main region (a rail, an inspector).
+  REGION_ROLE_SUPPORTING = 3;
+  // An at-a-glance summary of the view (a metric strip, a status band).
+  REGION_ROLE_SUMMARY = 4;
+}
+
+// A class of available space. Each renderer decides where its classes begin
+// (a browser by width, a terminal by columns; static text is always COMPACT).
+enum SizeClass {
+  SIZE_CLASS_UNSPECIFIED = 0;
+  // Room for one column of content.
+  SIZE_CLASS_COMPACT = 1;
+  // Room for a few tracks.
+  SIZE_CLASS_MEDIUM = 2;
+  // Room for the full authored grid.
+  SIZE_CLASS_EXPANDED = 3;
+}
+
+// How a GridLayout resolves in one size class. A rule whose size class is
+// unspecified or unknown is ignored.
+message ResponsiveRule {
+  SizeClass size_class = 1 [(google.api.field_behavior) = REQUIRED];
+  // Column tracks in this size class. 0 ⇒ inherit GridLayout.columns.
+  uint32 columns = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Region spans in this size class. A region with no entry keeps its own
+  // Region.column_span.
+  repeated RegionSpan spans = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// One region's span within a ResponsiveRule.
+message RegionSpan {
+  // Region.id. An entry naming no declared region is ignored.
+  string region = 1 [(google.api.field_behavior) = REQUIRED];
+  // Column tracks. 0 ⇒ the full row.
+  uint32 column_span = 2 [(google.api.field_behavior) = OPTIONAL];
+}
 
 // One slot in a view: a panel plus where it goes.
 message Slot {
@@ -726,7 +855,8 @@ message Slot {
 }
 
 // Where a slot goes within its layout. Fields are interpreted by the active
-// Layout mode (tab_* for TabbedLayout, column for TwoColumnLayout, ...).
+// Layout mode (tab_* for TabbedLayout, column for TwoColumnLayout, region and
+// column_span for GridLayout, ...).
 message Placement {
   // Tab label (TabbedLayout).
   string tab_label = 1 [(google.api.field_behavior) = OPTIONAL];
@@ -736,6 +866,12 @@ message Placement {
   Column column = 3 [(google.api.field_behavior) = OPTIONAL];
   // Render inline in the header row rather than as its own section.
   bool header_row = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Region.id this slot is drawn in (GridLayout). Empty or undeclared ⇒ the
+  // first MAIN region, else the first region. A slot is never dropped.
+  string region = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Tracks of the region's inner grid this slot spans (GridLayout, see
+  // Region.columns). 0 ⇒ 1. Clamped to the region's track count.
+  uint32 column_span = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // A column in a TwoColumnLayout.

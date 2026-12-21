@@ -47,6 +47,42 @@ in [ROADMAP.md](ROADMAP.md).
   rendering a request form does not submit it; mutations use actual request
   views and explicit submit controls.
 
+- Region grid layout and design provenance are wire- and JSON-additive but
+  source-breaking for generated code:
+  - Rust `layout::Mode` and `Layout` are no longer `Copy`, because the new
+    `grid` arm owns a list. Code that copied a `Layout` or `Mode` out of a
+    reference must `.clone()` it or borrow it (`as_ref()`, `&`).
+  - Exhaustive struct literals for `ViewDescriptor`, `PanelDescriptor` and
+    `Placement` need the new fields (`provenance` on the descriptors, `region`
+    and `column_span` on `Placement`) or `..Default::default()`.
+  - Exhaustive matches on `Layout.mode` need a `grid` arm or a default arm:
+    Rust `match` on `layout::Mode`, and TypeScript `switch` statements on
+    `mode.case` that end in a `never` check. Drawing `grid` as a stack keeps
+    the old behavior.
+
+### Wire-additive: region grid layout and design provenance
+
+- `Layout.mode` gains a fifth arm, `grid`: named regions in reading order on a
+  relative column-track grid, per-size-class rules, an optional tile grid per
+  region, and `Placement.region` / `Placement.column_span`. The wire carries
+  track counts, spans, roles and size classes, never lengths or breakpoints.
+  See the [region grid contract](schemas/LAYOUT_REALIZATION.md#region-grid).
+- `DesignProvenance` (`source_kind`, `file_key`, `node_id`, `version`) is an
+  optional field on `ViewDescriptor` (tag 11) and `PanelDescriptor` (tag 50).
+  It is passive metadata: no renderer displays or follows it.
+- Wire- and JSON-additive. No tag is renumbered or reused, and no existing
+  conformance fixture changed. `Layout` tag 5 and `PanelDescriptor` tag 100 are
+  now reserved because conformance tests send them as unknown-arm probes. A
+  reader without the `grid` arm draws a position-ordered stack.
+- Web-components, the shared React composition tier (HTML, shadcn and MUI
+  kits), the TUI composed host and the static text projection realize `grid`.
+  The TUI and static projection linearize to labeled regions. SwiftUI has no
+  composed-view host and declares every layout arm `missing`.
+- `conformance/coverage.json` now declares `Layout.mode` realization for every
+  catalog renderer; the coverage and renderer-catalog gates enforce it.
+- The source-breaking effects on generated code are listed with migration
+  notes under the breaking changes above.
+
 ### Contract and verification notes
 
 - Native and browser-WASM text/masked form validation use the same

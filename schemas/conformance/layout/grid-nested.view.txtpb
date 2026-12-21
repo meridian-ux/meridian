@@ -1,0 +1,74 @@
+id: "grid-nested"
+title: "Shared nested grid root"
+layout {
+  grid {
+    regions {
+      id: "main"
+      label: "Outer main"
+      role: REGION_ROLE_MAIN
+      column_span: 1
+    }
+    regions {
+      id: "side"
+      label: "Outer side"
+      column_span: 1
+    }
+    columns: 2
+  }
+}
+slots {
+  id: "nested"
+  title: "Section nested"
+  placement {
+    region: "side"
+  }
+  panel {
+    panel_id: "nested"
+    title: "Panel nested"
+    detail_header {
+      title: "Content nested"
+    }
+  }
+  sub_view {
+    id: "grid-child"
+    title: "Shared nested grid child"
+    layout {
+      grid {
+        regions {
+          id: "inner-region"
+          label: "Inner region"
+        }
+        columns: 2
+      }
+    }
+    slots {
+      id: "inner"
+      title: "Section inner"
+      placement {
+        region: "inner-region"
+      }
+      panel {
+        panel_id: "inner"
+        title: "Panel inner"
+        detail_header {
+          title: "Content inner"
+        }
+      }
+    }
+  }
+}
+slots {
+  id: "outer"
+  position: 7
+  title: "Section outer"
+  placement {
+    region: "main"
+  }
+  panel {
+    panel_id: "outer"
+    title: "Panel outer"
+    detail_header {
+      title: "Content outer"
+    }
+  }
+}

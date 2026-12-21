@@ -208,6 +208,18 @@ The table below is **generated** from the coverage manifest by
 | `navigate` | ● |
 
 **7 arms × 1 renderer = 7 cells; 7 render, 0 do not.**
+
+### Layout modality
+
+| arm | web-components | web-react | mui-kit | html-kit | shadcn-kit | tui | swiftui | chat-html | chat-react | playground | launchpad |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `list` | ● | ● | ● | ● | ● | ● | ○ | – | ◑ | ◑ | – |
+| `stacked` | ● | ● | ● | ● | ● | ● | ○ | – | ◑ | ◑ | – |
+| `tabbed` | ● | ● | ● | ● | ● | ● | ○ | – | ◑ | ◑ | – |
+| `two_column` | ● | ● | ● | ● | ● | ● | ○ | – | ◑ | ◑ | – |
+| `grid` | ● | ● | ● | ● | ● | ● | ○ | – | ◑ | ? | – |
+
+**5 arms × 11 renderers = 55 cells; 30 render, 25 do not.**
 <!-- matrix:end -->
 
 Legend: ● renders · ◐ placeholder · ◑ separate entrypoint · ○ missing · ✕ structural gap · ? unverified · – not applicable.

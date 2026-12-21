@@ -638,7 +638,7 @@ fn list_stacked_and_unknown_layouts_preserve_full_view_order_at_80_and_wide() {
         Some(layout::Mode::Stacked(StackedLayout {})),
     ] {
         for width in [80, 140] {
-            let mut host = wire(view(mode));
+            let mut host = wire(view(mode.clone()));
             let output = sections(&mut host, &Context::default(), &Host::default(), width);
             let mut previous = 0;
             for id in ["header", "first", "tie-a", "tie-b", "last"] {
@@ -1281,6 +1281,32 @@ fn shared_layout_corpus_matches_browser_order_gates_and_repeated_records() {
                     .unwrap_or_else(|| panic!("{name}/{width}: missing ordered {label}"));
                 cursor += offset + label.len();
             }
+            // Grid cases: every non-empty region is a labeled group in declared
+            // order, and neither undrawn regions nor design provenance appear.
+            let mut region_cursor = 0;
+            for label in case
+                .get("regions")
+                .and_then(|v| v.as_array())
+                .into_iter()
+                .flatten()
+            {
+                let heading = format!("Region: {} [", label.as_str().unwrap());
+                region_cursor += output[region_cursor..]
+                    .find(&heading)
+                    .unwrap_or_else(|| panic!("{name}/{width}: missing ordered {heading}"))
+                    + heading.len();
+            }
+            for text in case
+                .get("absent")
+                .and_then(|v| v.as_array())
+                .into_iter()
+                .flatten()
+            {
+                assert!(
+                    !output.contains(text.as_str().unwrap()),
+                    "{name}/{width}: {text} must not be drawn"
+                );
+            }
             if name.starts_with("gate-") {
                 let open = case["gateOpen"].as_bool().unwrap();
                 assert_eq!(
@@ -1392,6 +1418,17 @@ fn canonical_streamed_views_expand_in_the_actual_native_transcript() {
             assert!(
                 output.contains(text.as_str().unwrap()),
                 "{name}: missing {text}"
+            );
+        }
+        for text in case
+            .get("absent")
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+        {
+            assert!(
+                !output.contains(text.as_str().unwrap()),
+                "{name}: {text} must not be drawn"
             );
         }
         assert!(!output.contains("not drawn"));

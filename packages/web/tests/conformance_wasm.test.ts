@@ -89,6 +89,7 @@ describe("canonical whole-view layout corpus across actual WASM", () => {
       cursor = next + label.length;
     }
     for (const content of fixture.staticContent) expect(text).toContain(content);
+    for (const hidden of fixture.absent ?? []) expect(text).not.toContain(hidden);
   });
   it.each(LAYOUT_CASES)("$name", async fixture => {
     const root = document.createElement("div"); document.body.append(root);
@@ -101,6 +102,10 @@ describe("canonical whole-view layout corpus across actual WASM", () => {
       expect(root.textContent).toContain(fixture.view.title);
       for (const text of fixture.content) expect(root.textContent).toContain(text);
       expect([...root.querySelectorAll('[data-slot]')].map(e => e.getAttribute("data-slot"))).toEqual(fixture.order);
+      // Grid regions are named groups in reading order; undrawn regions and
+      // design provenance reach neither text nor attributes.
+      if (fixture.regions) expect([...root.querySelectorAll("[data-region]")].map(e => e.getAttribute("aria-label"))).toEqual(fixture.regions);
+      for (const hidden of fixture.absent ?? []) expect(root.outerHTML).not.toContain(hidden);
       const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
       expect(tabs.map(tab => tab.textContent)).toEqual(fixture.tabs);
       if (tabs.length) {

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * Renderer-coverage gate: conformance/coverage.json vs proto/panel.proto.
+ * It also checks every declared modality (conversation blocks, launchpad
+ * intents, view layout modes) against its own oneof and the renderer catalog.
  *
  * WHY THIS EXISTS. `PanelDescriptor.body` is a 23-arm oneof and no renderer
  * implements all of it — which is fine and deliberate, because panel.proto
@@ -169,7 +171,11 @@ export function checkModalities(manifest, catalog, { repoRoot = REPO_ROOT } = {}
     }
     const protoNames = new Set(protoArms.map((arm) => arm.name));
     const manifestArms = section.arms ?? {};
-    const rendererIds = catalogRenderers.filter((entry) => entry.modality === modality).map((entry) => entry.id);
+    // A shared contract (view layout) has no renderers of its own: its catalog
+    // row lists the modalities whose renderers consume it, and every one of
+    // those renderers owes a cell.
+    const consumers = Array.isArray(contract.renderers) ? contract.renderers : [modality];
+    const rendererIds = catalogRenderers.filter((entry) => consumers.includes(entry.modality)).map((entry) => entry.id);
     if (rendererIds.length === 0) errors.push(`modality "${modality}" has no renderer entries in renderer_catalog.json`);
 
     for (const name of protoNames) {
