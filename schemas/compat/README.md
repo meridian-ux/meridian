@@ -63,7 +63,7 @@ node schemas/tools/prepare_compatibility_candidate.mjs --baseline schemas/compat
 Compare the digest and ownership report before proposing any frozen-reference
 update. Preparation never overwrites a frozen reference implicitly.
 
-## Exact removal-candidate rehearsal
+## Exact removal-candidate check
 
 `v1-removal-candidate.binpb` is the digest-guarded audit reference selected
 explicitly for major-1 CI below. Neither frozen old-line reference is replaced.
@@ -91,10 +91,13 @@ This explicitly requested mode:
 4. Runs FILE against the digest-guarded removal-candidate reference and prints
    `PREPARATION ONLY`, without changing any selected policy or reference.
 
-This is an exact **initial-cutover rehearsal**, deliberately stricter than a
-future v1 maintenance gate: even unrelated FILE-compatible additions require
-separate review here. It does not implement the post-approval maintenance
-policy, expose a `v1`/`production` alias or `--approve` switch, change required CI's
+This explicitly requested line is an exact **initial-cutover check**,
+deliberately stricter than the major-1 maintenance policy: even unrelated
+FILE-compatible additions fail it. It remains available on demand, together
+with `node schemas/tools/affordance_removal.mjs --check <image>`, for auditing
+an image against the reviewed removal. Required CI no longer runs it against
+current source; see "What the consumer rehearsal guarantees" below. It does not
+expose a `v1`/`production` alias or `--approve` switch, change required CI's
 selector, change package versions, or authorize merging/activation/publication.
 The existing maintained and additive line names retain their original behavior
 and continue rejecting removal. The root `buf.yaml` remains unchanged.
@@ -112,8 +115,8 @@ separate approvals.
 The node CI job explicitly selects `v1-maintenance-proposal` for the major-1
 line; the technical mode name is retained for audit continuity. Selection is
 recorded in the workflow, not inferred from running the evaluator. The root
-FILE rule set and both historical references remain unchanged. The exact
-initial-cutover rehearsal above retains its stricter whole-image check.
+FILE rule set and both historical references remain unchanged. The explicit
+`v1-removal-candidate` line above retains its stricter whole-image check.
 
 ```sh
 node schemas/tools/compatibility_line.mjs --line v1-maintenance-proposal --image <full-module-image>.binpb
@@ -122,7 +125,8 @@ node schemas/tools/compatibility_line.mjs --line v1-maintenance-proposal --image
 This policy requires a major-1 version from the real `MODULE.bazel` module
 block, verifies the unchanged removal-reference digest and transformation,
 retains all nine retired field names/tags as reservations, forbids resurrection
-of the four retired full names under any declaration kind, and keeps the
+of the four retired full names under any package-scope declaration kind
+(including top-level enum values and extensions), and keeps the
 retired Command.action oneof absent. It then requires FILE compatibility with
 the frozen removal reference. FILE-compatible additions may pass; changing or
 deleting the surviving contract still fails. Retirement checks are necessary
@@ -133,12 +137,53 @@ Both maintained-0x and pre-removal additive FILE comparisons must still reject
 with exit 100 and retain their complete reports. No old-line failure is relabeled
 as a compatibility success. Unknown/production/default aliases remain errors;
 there is no approval flag. The maintenance evaluator reports that evaluation
-grants no merge, publication, deployment or live automation approval. The exact
-initial-cutover rehearsal continues to print PREPARATION ONLY.
+grants no merge, publication, deployment or live automation approval. The explicit
+`v1-removal-candidate` line continues to print PREPARATION ONLY.
 
 Policy selection requires review of the implementation, tests, final source/image
 identities, supported version boundary, first-party consumers and integration
-checks. The initial release retains its exact-cutover consumer probes unchanged;
-this policy does not relax those checks. Future compatible schema evolution also
-requires review of that migration-probe phase. Evaluating FILE compatibility does
-not merge a PR, publish an artifact, deploy a service or activate automation.
+checks. Evaluating FILE compatibility does not merge a PR, publish an artifact,
+deploy a service or activate automation.
+
+## What the consumer rehearsal guarantees
+
+`affordance_removal_probe.mjs` compiles today's source and feeds the resulting
+image to the TypeScript, Java, Rust and Swift consumer checks (the `node`,
+`affordance-java`, `affordance-rust` and `swiftui` CI jobs). It admits that
+image with the `v1-maintenance-proposal` evaluator described above, the same
+one the node job already selects, instead of whole-image equality with the
+reviewed removal. `openspec/changes/relax-cutover-rehearsal-probe` records the
+decision.
+
+The rehearsal still guarantees, on every run:
+
+- Both frozen references are byte-identical to their pinned SHA-256 digests,
+  and the removal reference is still the exact reviewed transformation of the
+  additive one. Neither file nor digest changed with this policy.
+- The four retired full names (`meridian.ui.v1.Action`, `RowAction`,
+  `OpenPanel`, `AffordanceStyle`) are absent under any declaration kind that
+  takes a package-scope name: a top-level message, enum, service or extension,
+  or a value of a top-level enum (proto scoping puts those values beside their
+  enum). All nine retired field names and tags are unused and reserved, and
+  `Command.action` is absent.
+- The current image is FILE-compatible with the frozen removal reference:
+  deleting, renumbering, retyping or moving a surviving declaration fails.
+- The maintained 0.x and pre-removal additive references both still reject the
+  image with Buf exit 100; a tool failure or unexpected success fails the probe.
+- Unchanged legacy consumers compile against both historical images, and the
+  canonical consumers compile and round-trip against the current image.
+
+It no longer guarantees:
+
+- That current source is *exactly* the reviewed removal. A FILE-compatible
+  addition (new message, enum, field, file or service) now passes without a
+  separate cutover review of the whole image. Ordinary pull-request review and
+  the FILE gate are the only checks on additions.
+- That the image fed to the language consumer checks is byte-reproducible from
+  the two frozen references alone; it now also reflects reviewed additions.
+- That aspects of surviving declarations which FILE does not classify as
+  breaking (for example custom options such as `field_behavior`, or deprecation
+  markers) are unchanged.
+
+A change that needs the old guarantee can still ask for it explicitly with the
+`v1-removal-candidate` line or `affordance_removal.mjs --check`.

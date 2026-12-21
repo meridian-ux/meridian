@@ -43,14 +43,16 @@ separate phases. First it compiles the unchanged legacy TypeScript consumer in
 both generation modes against the immutable pre-v1 and additive images (four
 source compilations, 180 export checks). Those historical successes are not
 removal compatibility claims. Then it builds today's full-module source image,
-requires the exact removal transformation, and compiles the canonical consumer
+admits it with the major-1 maintenance check (every retirement and reservation
+intact, FILE-compatible with the frozen removal reference, additions allowed;
+see `schemas/compat/README.md`), and compiles the canonical consumer
 against both TypeScript and JavaScript/declaration output. Typed negative checks
 reject the removed fields, messages, and enum instead of introducing API shims.
 Seven actual invocation variants also round-trip through generated JavaScript
 and the retained additive reader without losing false/zero presence.
 
 Both the maintained FILE reference and the separately retained additive image
-must reject the removal image with Buf's explicit compatibility exit code 100;
+must reject the current image with Buf's explicit compatibility exit code 100;
 tool failures or unexpected compatibility success fail the probe. Rejection
 reports stay in its scratch directory. No reference selector is added or changed.
 

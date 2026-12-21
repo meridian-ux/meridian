@@ -53,7 +53,7 @@ export async function probeConsumers(configs = PUBLIC_PROJECTS.map(path => join(
       consumers.push(item);
       console.log(`${item.project}: actual-candidate source compilation passed`);
     }
-    return { ...result, work: undefined, typescript: ts.version, consumers, fileGate: "expected rejection; unchanged" };
+    return { ...result, work: undefined, typescript: ts.version, consumers, fileGate: "old lines: expected rejection; major-1 maintenance: passed" };
   } finally { rmSync(result.work, { recursive: true, force: true }); }
 }
 

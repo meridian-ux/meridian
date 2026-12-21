@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { clone, create, toBinary } from "@bufbuild/protobuf";
-import { DescriptorProtoSchema, FileDescriptorSetSchema } from "@bufbuild/protobuf/wkt";
+import { DescriptorProtoSchema, EnumDescriptorProtoSchema, FieldDescriptorProtoSchema, FileDescriptorSetSchema, ServiceDescriptorProtoSchema } from "@bufbuild/protobuf/wkt";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -201,6 +201,30 @@ test("maintenance proposal rejects retired full names even with a new declaratio
   image.file.flatMap(file => file.messageType).find(item => item.name === "Command")
     .oneofDecl.push({ $typeName: "google.protobuf.OneofDescriptorProto", name: "action" });
   assert.throws(() => verifyRetirement(image), /retired Command.action oneof resurrected/);
+});
+
+test("maintenance proposal rejects retired full names in every package-scope declaration", () => {
+  // Proto scoping puts top-level enum values and extensions in the package
+  // scope too: `Action = 1` in a top-level enum is meridian.ui.v1.Action.
+  const declare = {
+    service: (file, name) => file.service.push(create(ServiceDescriptorProtoSchema, { name })),
+    enumValue: (file, name) => file.enumType.push(create(EnumDescriptorProtoSchema, { name: "ScratchKind",
+      value: [{ name: "SCRATCH_KIND_UNSPECIFIED", number: 0 }, { name, number: 1 }] })),
+    extension: (file, name) => file.extension.push(create(FieldDescriptorProtoSchema, { name, number: 50000,
+      type: 9, label: 1, extendee: ".google.protobuf.MessageOptions", jsonName: name })),
+  };
+  for (const name of ["Action", "RowAction", "OpenPanel", "AffordanceStyle"]) {
+    for (const [kind, add] of Object.entries(declare)) {
+      const image = loadImage(REFERENCES["v1-removal-candidate"]);
+      add(image.file.find(file => file.name === "proto/interaction.proto"), name);
+      assert.throws(() => verifyRetirement(image), new RegExp(`retired full name resurrected: meridian\\.ui\\.v1\\.${name}`), `${kind} ${name}`);
+    }
+  }
+  // The same spelling nested in a message is a different full name.
+  const image = loadImage(REFERENCES["v1-removal-candidate"]);
+  image.file.flatMap(file => file.messageType).find(item => item.name === "Command")
+    .enumType.push(create(EnumDescriptorProtoSchema, { name: "Nested", value: [{ name: "Action", number: 0 }] }));
+  verifyRetirement(image);
 });
 
 test("maintenance proposal is major-1-only and does not create production aliases", () => {

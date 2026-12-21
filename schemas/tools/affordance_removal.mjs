@@ -95,7 +95,11 @@ export function verifyRetirement(candidate) {
   const messages = files.flatMap(file => file.messageType);
   const retired = new Set([...RETIRED_MESSAGES, ...RETIRED_ENUMS]);
   for (const file of files) {
-    for (const item of [...file.messageType, ...file.enumType, ...file.service]) {
+    // Every declaration whose full name is meridian.ui.v1.<name>: top-level
+    // messages, enums, services and extensions, and the values of top-level
+    // enums, which proto scoping places beside their enum in the package.
+    const values = file.enumType.flatMap(enumeration => enumeration.value);
+    for (const item of [...file.messageType, ...file.enumType, ...file.service, ...file.extension, ...values]) {
       assert(!retired.has(item.name), `retired full name resurrected: meridian.ui.v1.${item.name}`);
     }
   }
