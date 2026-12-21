@@ -19,6 +19,7 @@
   "exports": {
     ".": { "types": "./src/browser.d.ts", "import": "./src/browser.js" },
     "./toolkit": { "types": "./src/index.d.ts", "import": "./src/index.js" },
+    "./server": { "types": "./src/server.d.ts", "import": "./src/server.js" },
     "./theme": { "types": "./theme/web/theme.d.ts", "import": "./theme/web/theme.js" },
     "./theme.css": "./theme/web/meridian.css"
   },

@@ -289,6 +289,28 @@ vitest_test(
     ],
 )
 
+# The custom element surface (one element per panel kind, descriptor contract,
+# mount() wrapper, layouts, theme element) and server rendering, including the
+# script-disabled page.
+vitest_test(
+    name = "elements",
+    srcs = [
+        "elements.test.ts",
+        "fixtures.ts",
+        "server.test.ts",
+    ],
+    deps = [
+        "//packages/web:node_modules/@bufbuild/protobuf",
+        "//packages/web:node_modules/@meridian-ux/proto-ts",
+        "//packages/web:node_modules/@meridian-ux/schemas",
+        "//packages/web:node_modules/jsdom",
+        "//packages/web:node_modules/vitest",
+        "//packages/web/theme:binding",
+        "//schemas:conformance_fixtures",
+        ":src_lib",
+    ],
+)
+
 # The browser bundle is the entire surface a bundler-free host can reach. A
 # symbol exported from renderer.ts but not re-exported here does not exist for
 # them — which shipped once already (`supportsBody`).

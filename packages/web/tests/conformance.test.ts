@@ -13,6 +13,8 @@ import { RpcCallSchema } from "@meridian-ux/proto-ts/proto/rpc_pb.js";
 import { TablePanelSchema } from "@meridian-ux/proto-ts/proto/table_pb.js";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { MPanel, PANEL_ELEMENTS, registerPanelElements } from "../src/elements/panels.js";
+import { panelTag, type PanelBody } from "../src/elements/tags.js";
 import { disposePanel, renderPanel } from "../src/uiview/renderer.js";
 afterEach(() => { for (const root of Array.from(document.body.children)) disposePanel(root as HTMLElement); document.body.replaceChildren(); });
 import type { RenderedRow, UiviewWasm } from "../src/uiview/renderer.js";
@@ -120,17 +122,22 @@ describe("renderPanel (web-components, binary boundary)", () => {
   // through the dispatch ladder into the generic no-body path. Shapes without
   // a host capability still pass through their documented degradation (for
   // example, StreamPanel reports that this surface is not live).
+  //
+  // Each fixture renders through the custom element for its body kind (the
+  // generic <m-panel> for an unset body). The snapshot names and goldens are
+  // the ones recorded for renderPanel into a plain container, so an element
+  // that drew anything different would fail here.
   for (const fixture of FIXTURES) {
     it(`renders the canonical ${fixture.name} fixture`, async () => {
-      const root = document.createElement("div");
-      document.body.append(root); // Accessible ID references require a mounted document.
-      await renderPanel({
+      registerPanelElements();
+      const bodyCase = fixture.descriptor.body.case;
+      const root = document.createElement(panelTag(bodyCase)) as MPanel;
+      expect(root).toBeInstanceOf(bodyCase ? PANEL_ELEMENTS[bodyCase as PanelBody] : MPanel);
+      root.host = {
         wasm: { ...mockWasm, renderTable: (bytes) => {
           fromBinary(PanelDescriptorSchema, bytes);
           return [];
         } },
-        root,
-        descriptor: fixture.descriptor,
         invoker: { invoke: async () => ({}) },
         context: EMPTY_CTX,
         adhocFactories: {
@@ -138,7 +145,11 @@ describe("renderPanel (web-components, binary boundary)", () => {
             _slot.dataset.panel = descriptor.panelId;
           },
         },
-      });
+      };
+      root.descriptor = fixture.descriptor;
+      document.body.append(root); // Accessible ID references require a mounted document.
+      await root.rendered;
+      expect(root.state).toBe("ready");
 
       expect(root.dataset.panel).toBe(fixture.descriptor.panelId);
       if (fixture.descriptor.body.case === "copyValue") {

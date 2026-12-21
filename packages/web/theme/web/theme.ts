@@ -151,3 +151,79 @@ export function applyTheme(
   if (managed.size) appliedThemes.set(el, managed);
   else appliedThemes.delete(el);
 }
+
+const escapeAttribute = (value: string): string =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * Server markup for `<m-theme>` around `content`: the theme's custom properties
+ * as an inline style, so the subtree is themed before any script runs. The
+ * `theme` attribute carries the theme for the element to re-apply on upgrade.
+ * `content` is trusted markup (for example the output of a server render).
+ * `mode` must be "light" or "dark"; anything else throws a `TypeError`, since
+ * the value often reaches server code untyped (from a cookie or query string).
+ */
+export function themeElementMarkup(theme: Theme, mode: Mode = "dark", content = ""): string {
+  if (mode !== "light" && mode !== "dark") throw new TypeError(`m-theme mode must be "light" or "dark", got ${JSON.stringify(mode)}`);
+  const style = Object.entries(themeToCssVars(theme, mode))
+    // A declaration that could close the property or the rule is dropped.
+    .filter(([, value]) => !/[;{}<>]/.test(value))
+    .map(([key, value]) => `${key}:${value}`);
+  return `<m-theme mode="${escapeAttribute(mode)}" theme="${escapeAttribute(JSON.stringify(theme))}" ` +
+    `style="${escapeAttribute(["display:contents", ...style].join(";"))}">${content}</m-theme>`;
+}
+
+/**
+ * Define `<m-theme>`: a theme applied through the element tree. It sets the
+ * `--mer-*` custom properties on itself (with `display: contents`), so every
+ * descendant inherits them, including content slotted into a layout's shadow
+ * root. No separate `applyTheme` call is needed.
+ *
+ * The theme is the `theme` property, or the `theme` attribute holding the
+ * theme as proto3 JSON with proto field names. `mode` is "light" or "dark".
+ * The class is created here, not at module load, so this module still imports
+ * on a server without a DOM.
+ */
+export function registerThemeElement(): void {
+  if (typeof customElements === "undefined" || customElements.get("m-theme")) return;
+  class MTheme extends HTMLElement {
+    static get observedAttributes(): string[] {
+      return ["theme", "mode"];
+    }
+
+    #theme: Theme | undefined;
+
+    get theme(): Theme | undefined {
+      if (this.#theme) return this.#theme;
+      const json = this.getAttribute("theme");
+      if (!json) return undefined;
+      // A malformed attribute leaves the stylesheet defaults in place.
+      try { return JSON.parse(json) as Theme; } catch { return undefined; }
+    }
+    set theme(value: Theme | undefined) {
+      this.#theme = value;
+      this.#apply();
+    }
+
+    get mode(): Mode {
+      return this.getAttribute("mode") === "light" ? "light" : "dark";
+    }
+    set mode(value: Mode) {
+      this.setAttribute("mode", value);
+    }
+
+    connectedCallback(): void {
+      this.#apply();
+    }
+
+    attributeChangedCallback(): void {
+      this.#apply();
+    }
+
+    #apply(): void {
+      if (!this.style.display) this.style.display = "contents";
+      applyTheme(this.theme ?? {}, this.mode, this);
+    }
+  }
+  customElements.define("m-theme", MTheme);
+}
