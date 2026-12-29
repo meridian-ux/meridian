@@ -1,5 +1,5 @@
 // Studio catalog harness — renders the two representative console views (projected to meridian
-// ViewDescriptors by @savvifi/meridian-aion-projection, full-fidelity via the
+// ViewDescriptors by the projection package, full-fidelity via the
 // graph install in studio-api) through ViewRenderer + muiKit. Same
 // window.meridianHarness.{list,render} contract as entry.tsx, so the existing
 // capture + tectonic pipeline renders it unchanged. The ViewDescriptor JSON is

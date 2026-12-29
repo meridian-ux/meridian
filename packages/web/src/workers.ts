@@ -2,7 +2,7 @@ import { parseProtoJsonEnvelope, toProtoJsonEnvelope } from './proto_json.js';
 
 // The worker channel's message type URLs.
 //
-// These were `savvifi.hrcrawl.ui.v1` — a proto package inherited from hrcrawl,
+// These were an `hrcrawl.ui.v1` name — a proto package inherited from hrcrawl,
 // the codebase meridian was originally extracted from, and one that does not
 // exist in this repository or any other.
 //

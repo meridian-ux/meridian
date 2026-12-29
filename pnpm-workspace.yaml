@@ -1,7 +1,7 @@
 # ONE workspace. This is the fix.
 #
-# Before the merge these were seven separate pnpm roots, and @savvifi/meridian-
-# proto-ts resolved to FIVE different versions across them — ^0.23.0 (web-react),
+# Before the merge these were seven separate pnpm roots, and the
+# proto-ts package resolved to FIVE different versions across them — ^0.23.0 (web-react),
 # ^0.24.0 (mui-kit), 0.21.0 (chat), ^0.13.0 (launchpad), ^0.19.0 (web). Caret on
 # 0.x is minor-locked, so ^0.23.0 means >=0.23.0 <0.24.0 and those ranges are
 # pairwise DISJOINT: installing web-react and mui-kit together did not risk two

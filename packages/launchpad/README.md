@@ -40,7 +40,7 @@ import { Launchpad } from "@meridian-ux/launchpad";
 import { MeridianProvider } from "@meridian-ux/web-react";
 
 // `descriptor` is a meridian.ui.v1.Launchpad (authored, or projected from an app
-// model — see @savvifi/meridian-aion-projection projectLaunchpad()).
+// model by your own projection code).
 <MeridianProvider invoker={invoker} kit={muiKit} adhoc={{}} renderIcon={renderIcon}
   invocation={{
     capabilities: { navigate: async (target) => { router.push(target.route); } },
