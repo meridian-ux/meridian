@@ -7,7 +7,7 @@ entry names and uses the canonical Affordance contract.
 
 ## Exact inputs
 
-- Studio API `ALL_BUNDLES` fixture: `savvifi/studio`
+- Studio API `ALL_BUNDLES` fixture: the private Studio repo at
   `dc1dbd15b95043d2a66c1f71e1ebe6700dad24bb`,
   `repos/api/integration-tests/fixtures/module-bundles.ts`.
 - Studio DSL archive: `38957589c2aed19b614dba62a7a13770a777625a`.

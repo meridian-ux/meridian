@@ -24,7 +24,7 @@
               "panelId": "documents-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.document",
+                  "service": "app.studio.document",
                   "method": "list"
                 },
                 "rowsField": "items",
@@ -110,7 +110,7 @@
               "panelId": "environment-mappings-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.environment-mapping",
+                  "service": "app.studio.environment-mapping",
                   "method": "list-environment-mappings"
                 },
                 "rowsField": "items",
@@ -184,7 +184,7 @@
               "panelId": "environments-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.environment",
+                  "service": "app.studio.environment",
                   "method": "list-environments"
                 },
                 "rowsField": "items",
@@ -394,7 +394,7 @@
               "panelId": "plan-years-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.plan-year",
+                  "service": "app.studio.plan-year",
                   "method": "list-plan-years"
                 },
                 "rowsField": "items",
@@ -498,7 +498,7 @@
               "panelId": "platforms-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.platform",
+                  "service": "app.studio.platform",
                   "method": "list-platforms"
                 },
                 "rowsField": "items",
@@ -576,7 +576,7 @@
               "panelId": "products-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.product",
+                  "service": "app.studio.product",
                   "method": "list-products"
                 },
                 "rowsField": "items",
@@ -666,7 +666,7 @@
               "panelId": "sponsors-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.sponsor",
+                  "service": "app.studio.sponsor",
                   "method": "list-sponsors"
                 },
                 "rowsField": "items",
@@ -780,7 +780,7 @@
               "panelId": "tasks-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.task",
+                  "service": "app.studio.task",
                   "method": "list"
                 },
                 "rowsField": "items",
@@ -868,7 +868,7 @@
               "panelId": "teams-list-view-table",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.team",
+                  "service": "app.studio.team",
                   "method": "list-teams"
                 },
                 "rowsField": "items",
@@ -951,7 +951,7 @@
                 "titleSourcePath": "name",
                 "statusSourcePath": "status",
                 "populate": {
-                  "service": "savvi.studio.document",
+                  "service": "app.studio.document",
                   "method": "get"
                 },
                 "idField": "id"
@@ -1014,7 +1014,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.document",
+                  "service": "app.studio.document",
                   "method": "get"
                 },
                 "idField": "id"
@@ -1063,7 +1063,7 @@
                 "titleSourcePath": "name",
                 "statusSourcePath": "status",
                 "populate": {
-                  "service": "savvi.studio.environment-mapping",
+                  "service": "app.studio.environment-mapping",
                   "method": "get-environment-mapping"
                 },
                 "idField": "id"
@@ -1115,7 +1115,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.environment-mapping",
+                  "service": "app.studio.environment-mapping",
                   "method": "get-environment-mapping"
                 },
                 "idField": "id"
@@ -1167,7 +1167,7 @@
                 "titleSourcePath": "name",
                 "statusSourcePath": "status",
                 "populate": {
-                  "service": "savvi.studio.environment",
+                  "service": "app.studio.environment",
                   "method": "get-environment"
                 },
                 "idField": "id"
@@ -1205,7 +1205,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.environment",
+                  "service": "app.studio.environment",
                   "method": "get-environment"
                 },
                 "idField": "id"
@@ -1431,7 +1431,7 @@
                 "subtitleSourcePath": "data.sponsor",
                 "statusSourcePath": "status",
                 "populate": {
-                  "service": "savvi.studio.plan-year",
+                  "service": "app.studio.plan-year",
                   "method": "get-plan-year"
                 },
                 "idField": "id"
@@ -1559,7 +1559,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.plan-year",
+                  "service": "app.studio.plan-year",
                   "method": "get-plan-year"
                 },
                 "idField": "id"
@@ -1580,7 +1580,7 @@
               "title": "Tasks",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.task",
+                  "service": "app.studio.task",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -1646,7 +1646,7 @@
               "title": "Products",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.product",
+                  "service": "app.studio.product",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -1696,7 +1696,7 @@
               "title": "Documents",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.document",
+                  "service": "app.studio.document",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -1754,7 +1754,7 @@
               "title": "Environments",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.environment-mapping",
+                  "service": "app.studio.environment-mapping",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -1837,7 +1837,7 @@
                 "titleSourcePath": "name",
                 "statusSourcePath": "status",
                 "populate": {
-                  "service": "savvi.studio.platform",
+                  "service": "app.studio.platform",
                   "method": "get-platform"
                 },
                 "idField": "id"
@@ -1870,7 +1870,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.platform",
+                  "service": "app.studio.platform",
                   "method": "get-platform"
                 },
                 "idField": "id"
@@ -1922,7 +1922,7 @@
                 "titleSourcePath": "name",
                 "statusSourcePath": "status",
                 "populate": {
-                  "service": "savvi.studio.product",
+                  "service": "app.studio.product",
                   "method": "get-product"
                 },
                 "idField": "id"
@@ -1979,7 +1979,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.product",
+                  "service": "app.studio.product",
                   "method": "get-product"
                 },
                 "idField": "id"
@@ -2043,7 +2043,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.sponsor",
+                  "service": "app.studio.sponsor",
                   "method": "get-sponsor"
                 },
                 "idField": "id"
@@ -2190,7 +2190,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.plan-year",
+                  "service": "app.studio.plan-year",
                   "method": "get-plan-year",
                   "bindings": [
                     {
@@ -2219,7 +2219,7 @@
               "title": "Tasks",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.task",
+                  "service": "app.studio.task",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -2286,7 +2286,7 @@
               "title": "Products",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.product",
+                  "service": "app.studio.product",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -2341,7 +2341,7 @@
               "title": "Environments",
               "table": {
                 "populate": {
-                  "service": "savvi.studio.environment-mapping",
+                  "service": "app.studio.environment-mapping",
                   "method": "list-for-plan-year",
                   "bindings": [
                     {
@@ -2496,7 +2496,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.task",
+                  "service": "app.studio.task",
                   "method": "get"
                 },
                 "idField": "id"
@@ -2643,7 +2643,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.task",
+                  "service": "app.studio.task",
                   "method": "get"
                 },
                 "idField": "id"
@@ -2710,7 +2710,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.task",
+                  "service": "app.studio.task",
                   "method": "get"
                 },
                 "idField": "id"
@@ -2771,7 +2771,7 @@
               ]
             },
             "subViewPopulate": {
-              "service": "savvi.studio.discussion",
+              "service": "app.studio.discussion",
               "method": "list-comments"
             },
             "subViewRowsField": "items"
@@ -2803,7 +2803,7 @@
                 "submitAffordance": {
                   "label": "Save comment",
                   "rpc": {
-                    "service": "savvi.studio.discussion",
+                    "service": "app.studio.discussion",
                     "method": "post-comment"
                   }
                 }
@@ -2841,7 +2841,7 @@
                   "submitAffordance": {
                     "label": "Save task",
                     "rpc": {
-                      "service": "savvi.studio.task",
+                      "service": "app.studio.task",
                       "method": "delegate"
                     }
                   }
@@ -2895,7 +2895,7 @@
                   }
                 ],
                 "populate": {
-                  "service": "savvi.studio.team",
+                  "service": "app.studio.team",
                   "method": "get-team"
                 },
                 "idField": "id"
@@ -2960,7 +2960,7 @@
                   "submitAffordance": {
                     "label": "Save team",
                     "rpc": {
-                      "service": "savvi.studio.team",
+                      "service": "app.studio.team",
                       "method": "invite-member-by-email"
                     }
                   }
